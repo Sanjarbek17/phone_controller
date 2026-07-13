@@ -31,7 +31,14 @@ class ScreenShareService : Service() {
             return START_NOT_STICKY
         }
 
-        startForegroundInternal()
+        try {
+            startForegroundInternal()
+        } catch (e: Exception) {
+            LocalHostManager.setError("FGS start failed: ${e.javaClass.simpleName}: ${e.message}")
+            Log.e(TAG, "startForeground failed: ${e.message}", e)
+            stopSelf()
+            return START_NOT_STICKY
+        }
 
         val resultCode = intent?.getIntExtra(EXTRA_RESULT_CODE, 0) ?: 0
         val data: Intent? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -42,6 +49,7 @@ class ScreenShareService : Service() {
         }
 
         if (resultCode == 0 || data == null) {
+            LocalHostManager.setError("missing projection token")
             Log.e(TAG, "missing projection token; stopping")
             stopForegroundCompat()
             stopSelf()
@@ -52,6 +60,7 @@ class ScreenShareService : Service() {
             val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             val projection: MediaProjection? = mpm.getMediaProjection(resultCode, data)
             if (projection == null) {
+                LocalHostManager.setError("getMediaProjection returned null")
                 Log.e(TAG, "getMediaProjection returned null")
                 stopForegroundCompat()
                 stopSelf()
@@ -64,6 +73,7 @@ class ScreenShareService : Service() {
                 stopSelf()
             }
         } catch (e: Exception) {
+            LocalHostManager.setError("${e.javaClass.simpleName}: ${e.message}")
             Log.e(TAG, "onStartCommand failed: ${e.message}", e)
             stopForegroundCompat()
             stopSelf()

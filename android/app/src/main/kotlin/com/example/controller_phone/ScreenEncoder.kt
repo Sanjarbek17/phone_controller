@@ -7,6 +7,8 @@ import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.media.projection.MediaProjection
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import android.view.Surface
 import java.nio.ByteBuffer
@@ -66,10 +68,11 @@ class ScreenEncoder(
             setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
             setInteger(MediaFormat.KEY_FRAME_RATE, frameRate)
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2)
-            // Emit a fresh keyframe as soon as motion resumes after a still screen.
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-                setInteger(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 1_000_000L.toInt())
-            }
+            // On a static screen the VirtualDisplay pushes no new buffers, so the encoder would
+            // emit nothing and a freshly-connected viewer would see black. This makes the encoder
+            // re-emit the last frame after 100ms of no input, keeping the stream live. NOTE: this
+            // key requires a Long — setInteger is silently ignored.
+            setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 100_000L)
         }
 
         val encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
@@ -79,12 +82,13 @@ class ScreenEncoder(
         codec = encoder
         inputSurface = surface
 
-        projection.registerCallback(projectionCallback, null)
+        projection.registerCallback(projectionCallback, Handler(Looper.getMainLooper()))
+        // NOTE: must NOT use VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY — that tells the display to show
+        // only its own content and NOT mirror the screen, so the encoder surface stays empty.
         virtualDisplay = projection.createVirtualDisplay(
             "LocalStreamDisplay",
             w, h, dpi,
-            DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY or
-                DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC,
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC,
             surface, null, null,
         )
 

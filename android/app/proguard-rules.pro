@@ -24,3 +24,8 @@
 -keep class com.example.controller_phone.PhoneControlAccessibilityService { *; }
 -keep class com.example.controller_phone.PhoneControlAccessibilityService$Companion { *; }
 -keep class com.example.voice_control_plugin.VoiceControlPlugin { *; }
+
+# LAN screen share: LocalHostManager is reached from the plugin via reflection (string names),
+# so it must not be renamed/obfuscated by R8.
+-keep class com.example.controller_phone.LocalHostManager { *; }
+-keep class com.example.controller_phone.ScreenShareService { *; }

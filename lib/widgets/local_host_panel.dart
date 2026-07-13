@@ -20,6 +20,21 @@ class _LocalHostPanelState extends State<LocalHostPanel> {
   String? _ip;
   int? _port;
 
+  @override
+  void initState() {
+    super.initState();
+    // Restore the sharing state if the host is already running (e.g. app reopened).
+    _refreshStatus();
+  }
+
+  Future<void> _refreshStatus() async {
+    final status = await PlatformUtil.getLocalHostStatus();
+    if (!mounted || status == null) return;
+    if (status['running'] == true) {
+      _applyRunning(status);
+    }
+  }
+
   Future<void> _start() async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -37,7 +52,7 @@ class _LocalHostPanelState extends State<LocalHostPanel> {
       }
 
       // The foreground service brings up capture asynchronously; poll for the outcome.
-      for (var i = 0; i < 20; i++) {
+      for (var i = 0; i < 40; i++) {
         await Future.delayed(const Duration(milliseconds: 250));
         final status = await PlatformUtil.getLocalHostStatus();
         if (status == null) continue;
@@ -47,22 +62,34 @@ class _LocalHostPanelState extends State<LocalHostPanel> {
           return;
         }
         if (status['running'] == true) {
-          setState(() {
-            _running = true;
-            _ip = status['ip'] as String?;
-            _port = (status['port'] as num?)?.toInt();
-          });
-          logger.log('Local host started at $_ip:$_port');
+          _applyRunning(status);
           return;
         }
       }
-      _snack('Timed out starting screen share');
+      // Fell through — do a final authoritative check before giving up.
+      final finalStatus = await PlatformUtil.getLocalHostStatus();
+      if (finalStatus?['running'] == true) {
+        _applyRunning(finalStatus!);
+      } else if ((finalStatus?['error'] as String?)?.isNotEmpty ?? false) {
+        _snack('Failed to start: ${finalStatus!['error']}');
+      } else {
+        _snack('Still starting — check the controller app');
+      }
     } catch (e) {
       logger.log('Local host start error: $e');
       _snack('Error: $e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  void _applyRunning(Map<String, dynamic> status) {
+    setState(() {
+      _running = true;
+      _ip = status['ip'] as String?;
+      _port = (status['port'] as num?)?.toInt();
+    });
+    logger.log('Local host started at $_ip:$_port');
   }
 
   Future<void> _stop() async {

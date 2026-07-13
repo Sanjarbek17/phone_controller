@@ -34,6 +34,11 @@ object LocalHostManager {
     @JvmStatic
     fun getLastError(): String? = lastError
 
+    @JvmStatic
+    fun setError(message: String?) {
+        lastError = message
+    }
+
     /**
      * Starts screen capture, the TCP stream server, and NSD advertisement using [projection].
      * @return the bound TCP port, or -1 on failure (see [getLastError]).
@@ -43,20 +48,29 @@ object LocalHostManager {
         if (isRunning()) return runningPort
         lastError = null
 
-        val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        val display = wm.defaultDisplay
-        val metrics = DisplayMetrics()
-        display.getRealMetrics(metrics)
-        val width = metrics.widthPixels
-        val height = metrics.heightPixels
-        val dpi = metrics.densityDpi
-        val rotation = display.rotation
-
         return try {
+            val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+            val display = wm.defaultDisplay
+            val metrics = DisplayMetrics()
+            display.getRealMetrics(metrics)
+            val width = metrics.widthPixels
+            val height = metrics.heightPixels
+            val dpi = metrics.densityDpi
+            val rotation = display.rotation
+
             // Keep it around for the single-shot accessibility-screenshot fallback too.
             PhoneControlAccessibilityService.mediaProjection = projection
 
-            val enc = ScreenEncoder(projection, width, height, dpi)
+            // Encode at a reduced resolution for lower latency/bandwidth on LAN. META still carries
+            // the FULL device resolution (below) so viewer touch coordinates map correctly; the
+            // scale is uniform so aspect ratio is preserved.
+            val maxDim = 900
+            val longer = maxOf(width, height)
+            val scale = if (longer > maxDim) maxDim.toFloat() / longer else 1f
+            val encW = (width * scale).toInt() and 1.inv()
+            val encH = (height * scale).toInt() and 1.inv()
+
+            val enc = ScreenEncoder(projection, encW, encH, dpi, bitrate = 2_000_000)
             val srv = LocalStreamServer(enc, width, height, rotation)
             srv.start()
             val nsdHelper = HostNsdHelper(context.applicationContext)

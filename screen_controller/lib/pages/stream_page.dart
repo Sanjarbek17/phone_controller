@@ -5,6 +5,10 @@ import 'package:flutter/material.dart';
 import '../native_bridge.dart';
 
 /// Renders the live host screen and forwards touch input back to it.
+///
+/// The whole video area is a touch surface: a tap becomes a `tap` action and a drag becomes a
+/// `swipe`, mapped to the host's pixel coordinates. There is no on-screen button bar — the host's
+/// own system navigation (back/home/recents) is visible in the stream and can be tapped directly.
 class StreamPage extends StatefulWidget {
   final String host;
   final int port;
@@ -20,10 +24,11 @@ class _StreamPageState extends State<StreamPage> {
   int _hostHeight = 0;
   bool _connected = false;
 
-  // Swipe tracking (in host pixels).
-  Offset? _panStartHost;
-  Offset? _panLastHost;
-  DateTime? _panStartTime;
+  // Pointer tracking (in local widget coordinates).
+  Offset? _downPos;
+  Offset? _lastPos;
+  DateTime? _downTime;
+  static const double _tapSlop = 12.0;
 
   @override
   void initState() {
@@ -63,40 +68,34 @@ class _StreamPageState extends State<StreamPage> {
     return Offset(x.toDouble(), y.toDouble());
   }
 
-  void _onTapUp(TapUpDetails d, Size box) {
-    final p = _toHost(d.localPosition, box);
-    NativeBridge.sendInput({'action': 'tap', 'x': p.dx, 'y': p.dy});
-  }
+  void _onPointerUp(Size box) {
+    final down = _downPos;
+    final up = _lastPos ?? _downPos;
+    final t = _downTime;
+    if (down == null || up == null) return;
 
-  void _onPanStart(DragStartDetails d, Size box) {
-    _panStartHost = _toHost(d.localPosition, box);
-    _panLastHost = _panStartHost;
-    _panStartTime = DateTime.now();
-  }
-
-  void _onPanUpdate(DragUpdateDetails d, Size box) {
-    _panLastHost = _toHost(d.localPosition, box);
-  }
-
-  void _onPanEnd(DragEndDetails d) {
-    final start = _panStartHost;
-    final end = _panLastHost;
-    final t = _panStartTime;
-    if (start == null || end == null) return;
-    final duration = t == null
-        ? 250
-        : DateTime.now().difference(t).inMilliseconds.clamp(50, 2000);
-    NativeBridge.sendInput({
-      'action': 'swipe',
-      'x1': start.dx,
-      'y1': start.dy,
-      'x2': end.dx,
-      'y2': end.dy,
-      'duration': duration,
-    });
-    _panStartHost = null;
-    _panLastHost = null;
-    _panStartTime = null;
+    final moved = (up - down).distance;
+    if (moved <= _tapSlop) {
+      final p = _toHost(down, box);
+      NativeBridge.sendInput({'action': 'tap', 'x': p.dx, 'y': p.dy});
+    } else {
+      final a = _toHost(down, box);
+      final b = _toHost(up, box);
+      final duration = t == null
+          ? 200
+          : DateTime.now().difference(t).inMilliseconds.clamp(50, 2000);
+      NativeBridge.sendInput({
+        'action': 'swipe',
+        'x1': a.dx,
+        'y1': a.dy,
+        'x2': b.dx,
+        'y2': b.dy,
+        'duration': duration,
+      });
+    }
+    _downPos = null;
+    _lastPos = null;
+    _downTime = null;
   }
 
   @override
@@ -105,104 +104,46 @@ class _StreamPageState extends State<StreamPage> {
     return Scaffold(
       backgroundColor: Colors.black,
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: Center(
-                child: hasSize
-                    ? AspectRatio(
-                        aspectRatio: _hostWidth / _hostHeight,
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            final box = Size(
-                                constraints.maxWidth, constraints.maxHeight);
-                            return Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                const AndroidView(
-                                  viewType: 'screen_controller/stream_view',
-                                ),
-                                GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTapUp: (d) => _onTapUp(d, box),
-                                  onPanStart: (d) => _onPanStart(d, box),
-                                  onPanUpdate: (d) => _onPanUpdate(d, box),
-                                  onPanEnd: _onPanEnd,
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      )
-                    : Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const CircularProgressIndicator(),
-                          const SizedBox(height: 16),
-                          Text(
-                            _connected
-                                ? 'Waiting for video…'
-                                : 'Connecting to ${widget.host}:${widget.port}…',
-                            style: const TextStyle(color: Colors.white54),
+        child: Center(
+          child: hasSize
+              ? AspectRatio(
+                  aspectRatio: _hostWidth / _hostHeight,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final box =
+                          Size(constraints.maxWidth, constraints.maxHeight);
+                      return Listener(
+                        behavior: HitTestBehavior.opaque,
+                        onPointerDown: (e) {
+                          _downPos = e.localPosition;
+                          _lastPos = e.localPosition;
+                          _downTime = DateTime.now();
+                        },
+                        onPointerMove: (e) => _lastPos = e.localPosition,
+                        onPointerUp: (e) => _onPointerUp(box),
+                        child: const IgnorePointer(
+                          child: AndroidView(
+                            viewType: 'screen_controller/stream_view',
                           ),
-                        ],
-                      ),
-              ),
-            ),
-            _ControlBar(
-              onBack: () => NativeBridge.sendInput({'action': 'back'}),
-              onHome: () => NativeBridge.sendInput({'action': 'home'}),
-              onRecents: () => NativeBridge.sendInput({'action': 'recents'}),
-              onDisconnect: () => Navigator.of(context).pop(),
-            ),
-          ],
+                        ),
+                      );
+                    },
+                  ),
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: 16),
+                    Text(
+                      _connected
+                          ? 'Waiting for video…'
+                          : 'Connecting to ${widget.host}:${widget.port}…',
+                      style: const TextStyle(color: Colors.white54),
+                    ),
+                  ],
+                ),
         ),
-      ),
-    );
-  }
-}
-
-class _ControlBar extends StatelessWidget {
-  final VoidCallback onBack;
-  final VoidCallback onHome;
-  final VoidCallback onRecents;
-  final VoidCallback onDisconnect;
-
-  const _ControlBar({
-    required this.onBack,
-    required this.onHome,
-    required this.onRecents,
-    required this.onDisconnect,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: const Color(0xFF1E293B),
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          _btn(Icons.arrow_back, 'Back', onBack),
-          _btn(Icons.home_outlined, 'Home', onHome),
-          _btn(Icons.layers_outlined, 'Recents', onRecents),
-          _btn(Icons.close, 'Disconnect', onDisconnect, color: Colors.redAccent),
-        ],
-      ),
-    );
-  }
-
-  Widget _btn(IconData icon, String label, VoidCallback onTap,
-      {Color color = Colors.white70}) {
-    return TextButton(
-      onPressed: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: color, size: 22),
-          const SizedBox(height: 2),
-          Text(label, style: TextStyle(color: color, fontSize: 11)),
-        ],
       ),
     );
   }

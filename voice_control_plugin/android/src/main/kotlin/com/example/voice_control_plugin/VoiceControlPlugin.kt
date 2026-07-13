@@ -191,6 +191,13 @@ class VoiceControlPlugin: FlutterPlugin, MethodCallHandler, ActivityAware {
             return
         }
         try {
+            // Clear any stale error from a previous attempt so polling reflects this run only.
+            try {
+                val cls = Class.forName("com.example.controller_phone.LocalHostManager")
+                val instance = cls.getField("INSTANCE").get(null)
+                cls.getMethod("setError", String::class.java).invoke(instance, null as String?)
+            } catch (_: Exception) {}
+
             val intent = Intent().apply {
                 setClassName(ctx.packageName, "com.example.controller_phone.ScreenShareService")
                 putExtra("result_code", capturedResultCode)
@@ -222,7 +229,13 @@ class VoiceControlPlugin: FlutterPlugin, MethodCallHandler, ActivityAware {
                 "error" to error,
             ))
         } catch (e: Exception) {
-            result.error("HOST_STATUS_ERROR", "${e.javaClass.simpleName}: ${e.message}", null)
+            // Report the reflection failure in-band so the UI can display it instead of timing out.
+            result.success(mapOf(
+                "running" to false,
+                "port" to -1,
+                "ip" to getLocalIpAddress(),
+                "error" to "status read failed: ${e.javaClass.simpleName}: ${e.message}",
+            ))
         }
         return
     }
@@ -239,7 +252,8 @@ class VoiceControlPlugin: FlutterPlugin, MethodCallHandler, ActivityAware {
             }
             // Also stop directly in case the service was never started.
             val cls = Class.forName("com.example.controller_phone.LocalHostManager")
-            cls.getMethod("stop").invoke(null)
+            val instance = cls.getField("INSTANCE").get(null)
+            cls.getMethod("stop").invoke(instance)
             result.success(true)
         } catch (e: Exception) {
             result.error("HOST_STOP_ERROR", e.message, null)
