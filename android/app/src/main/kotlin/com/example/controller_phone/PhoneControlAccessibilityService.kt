@@ -18,6 +18,7 @@ import android.media.Image
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 
 /// Single responsibility: interact with the Android Accessibility framework.
@@ -215,27 +216,14 @@ class PhoneControlAccessibilityService : AccessibilityService() {
             object : GestureResultCallback() {
                 override fun onCompleted(gestureDescription: GestureDescription?) {
                     Log.d(TAG, "performTap: gesture completed at ($x, $y)")
-                    handler.post {
-                        android.widget.Toast.makeText(applicationContext, "Tap completed at ($x, $y)", android.widget.Toast.LENGTH_SHORT).show()
-                    }
                 }
                 override fun onCancelled(gestureDescription: GestureDescription?) {
                     Log.e(TAG, "performTap: gesture cancelled at ($x, $y)")
-                    handler.post {
-                        android.widget.Toast.makeText(applicationContext, "Tap CANCELLED at ($x, $y)", android.widget.Toast.LENGTH_SHORT).show()
-                    }
                 }
             },
             handler
         )
         Log.d(TAG, "performTap: dispatchGesture returned $success")
-        handler.post {
-            android.widget.Toast.makeText(
-                applicationContext,
-                "Dispatching Tap ($x, $y) -> Success: $success",
-                android.widget.Toast.LENGTH_SHORT
-            ).show()
-        }
     }
 
     fun performSwipe(x1: Float, y1: Float, x2: Float, y2: Float, duration: Long) {
@@ -251,27 +239,115 @@ class PhoneControlAccessibilityService : AccessibilityService() {
             object : GestureResultCallback() {
                 override fun onCompleted(gestureDescription: GestureDescription?) {
                     Log.d(TAG, "performSwipe: swipe completed from ($x1, $y1) to ($x2, $y2)")
-                    handler.post {
-                        android.widget.Toast.makeText(applicationContext, "Swipe completed", android.widget.Toast.LENGTH_SHORT).show()
-                    }
                 }
                 override fun onCancelled(gestureDescription: GestureDescription?) {
                     Log.e(TAG, "performSwipe: swipe cancelled")
-                    handler.post {
-                        android.widget.Toast.makeText(applicationContext, "Swipe CANCELLED", android.widget.Toast.LENGTH_SHORT).show()
-                    }
                 }
             },
             handler
         )
         Log.d(TAG, "performSwipe: dispatchGesture returned $success")
-        handler.post {
-            android.widget.Toast.makeText(
-                applicationContext,
-                "Dispatching Swipe -> Success: $success",
-                android.widget.Toast.LENGTH_SHORT
-            ).show()
+    }
+
+    // ── Continuous multi-touch relay (LAN viewer) ──────────────────────────────
+    //
+    // The LAN viewer streams raw per-pointer down/move/up events. We replay them as live,
+    // continued, simultaneous accessibility strokes so a press registers immediately (not only
+    // on release) and multiple fingers work (pinch-zoom, two-finger scroll).
+    //
+    // All pointer state is confined to [touchHandler]'s thread; only one gesture is dispatched at
+    // a time — a stroke can only be continued (StrokeDescription.continueStroke) after the prior
+    // segment completes. While any pointer is down we keep re-dispatching short segments to hold
+    // the touch alive; movement between segments becomes a drag.
+
+    private class TouchPointer(var lastX: Float, var lastY: Float) {
+        var targetX: Float = lastX
+        var targetY: Float = lastY
+        var stroke: GestureDescription.StrokeDescription? = null
+        var liftPending: Boolean = false
+    }
+
+    private val touchThread = HandlerThread("TouchRelay").apply { start() }
+    private val touchHandler = Handler(touchThread.looper)
+    private val touchPointers = LinkedHashMap<Int, TouchPointer>()
+    private var touchInFlight = false
+
+    /** Called (off the main thread) by [LocalStreamServer] for each viewer touch event. */
+    fun dispatchTouch(id: Int, phase: String, x: Float, y: Float) {
+        touchHandler.post {
+            when (phase) {
+                "down" -> touchPointers[id] = TouchPointer(x, y)
+                "move" -> touchPointers[id]?.let { it.targetX = x; it.targetY = y }
+                "up" -> {
+                    val p = touchPointers[id]
+                    if (p != null) {
+                        p.targetX = x
+                        p.targetY = y
+                        p.liftPending = true
+                    }
+                }
+            }
+            dispatchTouchSegment()
         }
+    }
+
+    /** Lifts all currently-held fingers (e.g. the viewer disconnected mid-gesture). */
+    fun cancelAllTouches() {
+        touchHandler.post {
+            if (touchPointers.isEmpty()) return@post
+            for (p in touchPointers.values) p.liftPending = true
+            dispatchTouchSegment()
+        }
+    }
+
+    /** Runs on [touchHandler]'s thread. Builds one gesture covering every active pointer. */
+    private fun dispatchTouchSegment() {
+        if (touchInFlight || touchPointers.isEmpty()) return
+
+        val builder = GestureDescription.Builder()
+        val lifted = ArrayList<Int>()
+        var strokes = 0
+
+        for ((id, p) in touchPointers) {
+            val willContinue = !p.liftPending
+            val path = Path().apply {
+                moveTo(p.lastX, p.lastY)
+                lineTo(p.targetX, p.targetY)
+            }
+            val stroke = p.stroke?.continueStroke(path, 0, TOUCH_TICK_MS, willContinue)
+                ?: GestureDescription.StrokeDescription(path, 0, TOUCH_TICK_MS, willContinue)
+            p.stroke = stroke
+            p.lastX = p.targetX
+            p.lastY = p.targetY
+            builder.addStroke(stroke)
+            strokes++
+            if (p.liftPending) lifted.add(id)
+        }
+        if (strokes == 0) return
+
+        touchInFlight = true
+        try {
+            dispatchGesture(
+                builder.build(),
+                object : GestureResultCallback() {
+                    override fun onCompleted(gestureDescription: GestureDescription?) = onTouchSegmentDone(lifted)
+                    override fun onCancelled(gestureDescription: GestureDescription?) = onTouchSegmentDone(lifted)
+                },
+                touchHandler,
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "dispatchTouchSegment failed: ${e.message}")
+            touchInFlight = false
+            for (id in lifted) touchPointers.remove(id)
+        }
+    }
+
+    private fun onTouchSegmentDone(lifted: List<Int>) {
+        for (id in lifted) touchPointers.remove(id)
+        touchInFlight = false
+        // Keep re-dispatching while any finger is still down (holds the touch alive; movement
+        // between segments becomes a live drag).
+        if (touchPointers.isNotEmpty()) dispatchTouchSegment()
     }
 
     /// Closes the app that is currently visible to the user.
@@ -503,7 +579,10 @@ class PhoneControlAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val TAG = "VoiceControlService"
-        
+
+        /** Length of each continuous-touch gesture segment (ms). */
+        private const val TOUCH_TICK_MS = 40L
+
         @JvmField
         var instance: PhoneControlAccessibilityService? = null
         

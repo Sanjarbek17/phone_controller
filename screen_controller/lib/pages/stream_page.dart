@@ -1,14 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../native_bridge.dart';
 
 /// Renders the live host screen and forwards touch input back to it.
 ///
-/// The whole video area is a touch surface: a tap becomes a `tap` action and a drag becomes a
-/// `swipe`, mapped to the host's pixel coordinates. There is no on-screen button bar — the host's
-/// own system navigation (back/home/recents) is visible in the stream and can be tapped directly.
+/// The whole video area is a touch surface. Every pointer (finger) is streamed to the host as raw
+/// `touch` down/move/up events keyed by pointer id, so a press registers instantly (not only on
+/// release) and multiple fingers work (pinch-zoom, two-finger scroll). Coordinates are mapped to
+/// the host's pixels via META. There is no on-screen button bar — the host's own system navigation
+/// (back/home/recents) is visible in the stream and can be tapped directly.
 class StreamPage extends StatefulWidget {
   final String host;
   final int port;
@@ -24,21 +27,21 @@ class _StreamPageState extends State<StreamPage> {
   int _hostHeight = 0;
   bool _connected = false;
 
-  // Pointer tracking (in local widget coordinates).
-  Offset? _downPos;
-  Offset? _lastPos;
-  DateTime? _downTime;
-  static const double _tapSlop = 12.0;
+  // Last host-pixel position sent per active pointer, to coalesce redundant move events.
+  final Map<int, Offset> _lastSent = {};
 
   @override
   void initState() {
     super.initState();
+    // Hide this phone's own nav/status bars so the stream fills the screen.
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _sub = NativeBridge.events.listen(_onEvent);
     NativeBridge.connect(widget.host, widget.port);
   }
 
   @override
   void dispose() {
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _sub?.cancel();
     NativeBridge.disconnect();
     super.dispose();
@@ -68,34 +71,35 @@ class _StreamPageState extends State<StreamPage> {
     return Offset(x.toDouble(), y.toDouble());
   }
 
-  void _onPointerUp(Size box) {
-    final down = _downPos;
-    final up = _lastPos ?? _downPos;
-    final t = _downTime;
-    if (down == null || up == null) return;
+  void _sendTouch(int id, String phase, Offset host) {
+    NativeBridge.sendInput({
+      'action': 'touch',
+      'phase': phase,
+      'id': id,
+      'x': host.dx,
+      'y': host.dy,
+    });
+  }
 
-    final moved = (up - down).distance;
-    if (moved <= _tapSlop) {
-      final p = _toHost(down, box);
-      NativeBridge.sendInput({'action': 'tap', 'x': p.dx, 'y': p.dy});
-    } else {
-      final a = _toHost(down, box);
-      final b = _toHost(up, box);
-      final duration = t == null
-          ? 200
-          : DateTime.now().difference(t).inMilliseconds.clamp(50, 2000);
-      NativeBridge.sendInput({
-        'action': 'swipe',
-        'x1': a.dx,
-        'y1': a.dy,
-        'x2': b.dx,
-        'y2': b.dy,
-        'duration': duration,
-      });
-    }
-    _downPos = null;
-    _lastPos = null;
-    _downTime = null;
+  void _onPointerDown(PointerDownEvent e, Size box) {
+    if (_hostWidth <= 0 || _hostHeight <= 0) return;
+    final host = _toHost(e.localPosition, box);
+    _lastSent[e.pointer] = host;
+    _sendTouch(e.pointer, 'down', host);
+  }
+
+  void _onPointerMove(PointerMoveEvent e, Size box) {
+    if (!_lastSent.containsKey(e.pointer)) return;
+    final host = _toHost(e.localPosition, box);
+    // Coalesce: only send when the mapped host position actually changed.
+    if ((host - _lastSent[e.pointer]!).distanceSquared < 1.0) return;
+    _lastSent[e.pointer] = host;
+    _sendTouch(e.pointer, 'move', host);
+  }
+
+  void _onPointerEnd(int pointer, Offset local, Size box) {
+    if (_lastSent.remove(pointer) == null) return;
+    _sendTouch(pointer, 'up', _toHost(local, box));
   }
 
   @override
@@ -103,47 +107,44 @@ class _StreamPageState extends State<StreamPage> {
     final hasSize = _hostWidth > 0 && _hostHeight > 0;
     return Scaffold(
       backgroundColor: Colors.black,
-      body: SafeArea(
-        child: Center(
-          child: hasSize
-              ? AspectRatio(
-                  aspectRatio: _hostWidth / _hostHeight,
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final box =
-                          Size(constraints.maxWidth, constraints.maxHeight);
-                      return Listener(
-                        behavior: HitTestBehavior.opaque,
-                        onPointerDown: (e) {
-                          _downPos = e.localPosition;
-                          _lastPos = e.localPosition;
-                          _downTime = DateTime.now();
-                        },
-                        onPointerMove: (e) => _lastPos = e.localPosition,
-                        onPointerUp: (e) => _onPointerUp(box),
-                        child: const IgnorePointer(
-                          child: AndroidView(
-                            viewType: 'screen_controller/stream_view',
-                          ),
+      body: Center(
+        child: hasSize
+            ? AspectRatio(
+                aspectRatio: _hostWidth / _hostHeight,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final box =
+                        Size(constraints.maxWidth, constraints.maxHeight);
+                    return Listener(
+                      behavior: HitTestBehavior.opaque,
+                      onPointerDown: (e) => _onPointerDown(e, box),
+                      onPointerMove: (e) => _onPointerMove(e, box),
+                      onPointerUp: (e) =>
+                          _onPointerEnd(e.pointer, e.localPosition, box),
+                      onPointerCancel: (e) =>
+                          _onPointerEnd(e.pointer, e.localPosition, box),
+                      child: const IgnorePointer(
+                        child: AndroidView(
+                          viewType: 'screen_controller/stream_view',
                         ),
-                      );
-                    },
-                  ),
-                )
-              : Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const CircularProgressIndicator(),
-                    const SizedBox(height: 16),
-                    Text(
-                      _connected
-                          ? 'Waiting for video…'
-                          : 'Connecting to ${widget.host}:${widget.port}…',
-                      style: const TextStyle(color: Colors.white54),
-                    ),
-                  ],
+                      ),
+                    );
+                  },
                 ),
-        ),
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 16),
+                  Text(
+                    _connected
+                        ? 'Waiting for video…'
+                        : 'Connecting to ${widget.host}:${widget.port}…',
+                    style: const TextStyle(color: Colors.white54),
+                  ),
+                ],
+              ),
       ),
     );
   }

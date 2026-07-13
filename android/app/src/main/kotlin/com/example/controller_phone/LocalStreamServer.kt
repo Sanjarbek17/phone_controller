@@ -113,6 +113,8 @@ class LocalStreamServer(
         } catch (e: Exception) {
             Log.d(TAG, "read loop ended: ${e.message}")
         } finally {
+            // A viewer that drops mid-gesture must not leave a finger stuck down on the host.
+            PhoneControlAccessibilityService.instance?.cancelAllTouches()
             removeClient(conn)
         }
     }
@@ -126,6 +128,12 @@ class LocalStreamServer(
         try {
             val obj = JSONObject(json)
             when (obj.optString("action")) {
+                "touch" -> service.dispatchTouch(
+                    obj.optInt("id"),
+                    obj.optString("phase"),
+                    obj.optDouble("x").toFloat(),
+                    obj.optDouble("y").toFloat(),
+                )
                 "tap" -> service.performTap(
                     obj.optDouble("x").toFloat(),
                     obj.optDouble("y").toFloat(),
