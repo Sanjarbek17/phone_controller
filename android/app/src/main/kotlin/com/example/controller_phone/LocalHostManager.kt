@@ -22,8 +22,19 @@ object LocalHostManager {
     private var server: LocalStreamServer? = null
     private var nsd: HostNsdHelper? = null
 
+    // Retained so the viewer can reconfigure encode quality mid-stream (see [setQuality]).
+    private var projectionRef: MediaProjection? = null
+    private var deviceWidth = 0
+    private var deviceHeight = 0
+    private var deviceDpi = 0
+
     @Volatile private var runningPort: Int = -1
     @Volatile private var lastError: String? = null
+
+    // Default encode quality (used until the viewer requests something else).
+    private const val DEFAULT_MAX_DIM = 900
+    private const val DEFAULT_BITRATE = 2_000_000
+    private const val ENCODE_FPS = 30
 
     @JvmStatic
     fun isRunning(): Boolean = runningPort > 0
@@ -61,16 +72,21 @@ object LocalHostManager {
             // Keep it around for the single-shot accessibility-screenshot fallback too.
             PhoneControlAccessibilityService.mediaProjection = projection
 
+            // Retain for mid-stream quality changes requested by the viewer.
+            projectionRef = projection
+            deviceWidth = width
+            deviceHeight = height
+            deviceDpi = dpi
+
             // Encode at a reduced resolution for lower latency/bandwidth on LAN. META still carries
             // the FULL device resolution (below) so viewer touch coordinates map correctly; the
             // scale is uniform so aspect ratio is preserved.
-            val maxDim = 900
-            val longer = maxOf(width, height)
-            val scale = if (longer > maxDim) maxDim.toFloat() / longer else 1f
-            val encW = (width * scale).toInt() and 1.inv()
-            val encH = (height * scale).toInt() and 1.inv()
+            val encDims = encodeDims(DEFAULT_MAX_DIM)
 
-            val enc = ScreenEncoder(projection, encW, encH, dpi, bitrate = 2_000_000)
+            val enc = ScreenEncoder(
+                projection, encDims.first, encDims.second, dpi,
+                bitrate = DEFAULT_BITRATE, frameRate = ENCODE_FPS,
+            )
             val srv = LocalStreamServer(enc, width, height, rotation)
             srv.start()
             val nsdHelper = HostNsdHelper(context.applicationContext)
@@ -90,6 +106,39 @@ object LocalHostManager {
         }
     }
 
+    /**
+     * Reconfigures the live encoder to a new resolution cap / bitrate requested by the viewer.
+     * Rebuilds the encoder + virtual display but keeps the TCP server, sockets, and NSD alive.
+     */
+    @JvmStatic
+    fun setQuality(maxDim: Int, bitrate: Int) {
+        val projection = projectionRef ?: return
+        val srv = server ?: return
+        try {
+            val clampedMax = maxDim.coerceIn(240, 2000)
+            val clampedBitrate = bitrate.coerceIn(300_000, 12_000_000)
+            val dims = encodeDims(clampedMax)
+            val newEnc = ScreenEncoder(
+                projection, dims.first, dims.second, deviceDpi,
+                bitrate = clampedBitrate, frameRate = ENCODE_FPS,
+            )
+            srv.swapEncoder(newEnc)
+            encoder = newEnc
+            Log.d(TAG, "quality set: ${dims.first}x${dims.second} @ ${clampedBitrate}bps")
+        } catch (e: Exception) {
+            Log.e(TAG, "setQuality failed: ${e.message}")
+        }
+    }
+
+    /** Scales the device resolution down so its longer side is at most [maxDim]; keeps aspect + even. */
+    private fun encodeDims(maxDim: Int): Pair<Int, Int> {
+        val longer = maxOf(deviceWidth, deviceHeight)
+        val scale = if (longer > maxDim) maxDim.toFloat() / longer else 1f
+        val w = (deviceWidth * scale).toInt() and 1.inv()
+        val h = (deviceHeight * scale).toInt() and 1.inv()
+        return Pair(w, h)
+    }
+
     @JvmStatic
     fun stop() {
         try { nsd?.unregister() } catch (_: Exception) {}
@@ -99,6 +148,10 @@ object LocalHostManager {
         nsd = null
         server = null
         encoder = null
+        projectionRef = null
+        deviceWidth = 0
+        deviceHeight = 0
+        deviceDpi = 0
         runningPort = -1
         Log.d(TAG, "Local host stopped")
     }

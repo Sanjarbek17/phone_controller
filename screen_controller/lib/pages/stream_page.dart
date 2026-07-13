@@ -15,7 +15,18 @@ import '../native_bridge.dart';
 class StreamPage extends StatefulWidget {
   final String host;
   final int port;
-  const StreamPage({super.key, required this.host, required this.port});
+
+  /// Encode-quality request sent to the host once connected.
+  final int maxDim; // longer-side resolution cap, in host pixels
+  final int bitrate; // bits per second
+
+  const StreamPage({
+    super.key,
+    required this.host,
+    required this.port,
+    required this.maxDim,
+    required this.bitrate,
+  });
 
   @override
   State<StreamPage> createState() => _StreamPageState();
@@ -59,7 +70,16 @@ class _StreamPageState extends State<StreamPage> {
         } catch (_) {}
         break;
       case 'state':
-        setState(() => _connected = event['connected'] == true);
+        final connected = event['connected'] == true;
+        setState(() => _connected = connected);
+        if (connected) {
+          // Ask the host to (re)encode at the chosen quality now that the socket is up.
+          NativeBridge.sendInput({
+            'action': 'quality',
+            'maxDim': widget.maxDim,
+            'bitrate': widget.bitrate,
+          });
+        }
         break;
     }
   }

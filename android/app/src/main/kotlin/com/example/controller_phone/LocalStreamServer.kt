@@ -20,7 +20,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  *   INPUT (3)         viewer->host  JSON control command
  */
 class LocalStreamServer(
-    private val encoder: ScreenEncoder,
+    private var encoder: ScreenEncoder,
     private val width: Int,
     private val height: Int,
     private val rotation: Int,
@@ -120,14 +120,28 @@ class LocalStreamServer(
     }
 
     private fun dispatchInput(json: String) {
-        val service = PhoneControlAccessibilityService.instance
-        if (service == null) {
-            Log.w(TAG, "input dropped: accessibility service not connected")
-            return
-        }
         try {
             val obj = JSONObject(json)
-            when (obj.optString("action")) {
+            val action = obj.optString("action")
+
+            // Actions that don't need the accessibility service.
+            when (action) {
+                "quality" -> {
+                    LocalHostManager.setQuality(obj.optInt("maxDim"), obj.optInt("bitrate"))
+                    return
+                }
+                "keyframe" -> {
+                    encoder.requestKeyframe()
+                    return
+                }
+            }
+
+            val service = PhoneControlAccessibilityService.instance
+            if (service == null) {
+                Log.w(TAG, "input dropped: accessibility service not connected")
+                return
+            }
+            when (action) {
                 "touch" -> service.dispatchTouch(
                     obj.optInt("id"),
                     obj.optString("phase"),
@@ -149,12 +163,25 @@ class LocalStreamServer(
                 "home" -> service.performHome()
                 "recents" -> service.performRecents()
                 "text" -> service.inputText(obj.optString("text"))
-                "keyframe" -> encoder.requestKeyframe()
                 else -> Log.w(TAG, "unknown action: $json")
             }
         } catch (e: Exception) {
             Log.e(TAG, "dispatchInput failed: ${e.message}")
         }
+    }
+
+    /**
+     * Swaps in a freshly-configured [ScreenEncoder] (new resolution/bitrate) without dropping the
+     * TCP connections. The new encoder emits fresh codec config, which is broadcast to every client;
+     * their decoders rebuild automatically. META (device size) is unchanged, so touch mapping holds.
+     */
+    fun swapEncoder(newEncoder: ScreenEncoder) {
+        try { encoder.stop() } catch (_: Exception) {}
+        encoder = newEncoder
+        configBytes = null
+        newEncoder.start(this)
+        newEncoder.requestKeyframe()
+        Log.d(TAG, "encoder swapped")
     }
 
     // ── ScreenEncoder.Listener ────────────────────────────────────────────────

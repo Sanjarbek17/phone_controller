@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../native_bridge.dart';
 import 'stream_page.dart';
@@ -27,12 +28,31 @@ class _HomePageState extends State<HomePage> {
       TextEditingController(text: '7845');
   StreamSubscription<Map<String, dynamic>>? _sub;
 
+  // Stream quality (longer-side resolution cap in px, and bitrate in Mbps). Persisted.
+  static const double _defaultMaxDim = 900;
+  static const double _defaultBitrateMbps = 2.0;
+  double _maxDim = _defaultMaxDim;
+  double _bitrateMbps = _defaultBitrateMbps;
+  SharedPreferences? _prefs;
+
   @override
   void initState() {
     super.initState();
+    _loadQuality();
     _sub = NativeBridge.events.listen(_onEvent);
     NativeBridge.startDiscovery();
   }
+
+  Future<void> _loadQuality() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _prefs = prefs;
+      _maxDim = prefs.getDouble('q_max_dim') ?? _defaultMaxDim;
+      _bitrateMbps = prefs.getDouble('q_bitrate_mbps') ?? _defaultBitrateMbps;
+    });
+  }
+
+  int get _bitrateBps => (_bitrateMbps * 1000000).round();
 
   @override
   void dispose() {
@@ -57,7 +77,14 @@ class _HomePageState extends State<HomePage> {
 
   void _openStream(String host, int port) {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => StreamPage(host: host, port: port)),
+      MaterialPageRoute(
+        builder: (_) => StreamPage(
+          host: host,
+          port: port,
+          maxDim: _maxDim.round(),
+          bitrate: _bitrateBps,
+        ),
+      ),
     );
   }
 
@@ -140,6 +167,40 @@ class _HomePageState extends State<HomePage> {
               ),
             ],
           ),
+          const SizedBox(height: 24),
+          const _SectionTitle('STREAM QUALITY'),
+          const SizedBox(height: 8),
+          _QualitySlider(
+            label: 'Resolution',
+            valueLabel: '${_maxDim.round()} px',
+            value: _maxDim,
+            min: 360,
+            max: 1280,
+            divisions: 23, // 40px steps
+            onChanged: (v) {
+              setState(() => _maxDim = v);
+              _prefs?.setDouble('q_max_dim', v);
+            },
+          ),
+          _QualitySlider(
+            label: 'Bitrate',
+            valueLabel: '${_bitrateMbps.toStringAsFixed(1)} Mbps',
+            value: _bitrateMbps,
+            min: 0.5,
+            max: 8.0,
+            divisions: 15, // 0.5 Mbps steps
+            onChanged: (v) {
+              setState(() => _bitrateMbps = v);
+              _prefs?.setDouble('q_bitrate_mbps', v);
+            },
+          ),
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: Text(
+              'Lower = less lag, higher = sharper. Applied when you connect.',
+              style: TextStyle(color: Colors.white38, fontSize: 12),
+            ),
+          ),
           const SizedBox(height: 16),
           SizedBox(
             height: 52,
@@ -188,6 +249,52 @@ class _SectionTitle extends StatelessWidget {
         letterSpacing: 2,
         color: Colors.white38,
       ),
+    );
+  }
+}
+
+class _QualitySlider extends StatelessWidget {
+  final String label;
+  final String valueLabel;
+  final double value;
+  final double min;
+  final double max;
+  final int divisions;
+  final ValueChanged<double> onChanged;
+
+  const _QualitySlider({
+    required this.label,
+    required this.valueLabel,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.divisions,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label, style: const TextStyle(color: Colors.white70)),
+            Text(valueLabel,
+                style: const TextStyle(
+                    color: Colors.blueAccent, fontWeight: FontWeight.bold)),
+          ],
+        ),
+        Slider(
+          value: value.clamp(min, max),
+          min: min,
+          max: max,
+          divisions: divisions,
+          activeColor: Colors.blueAccent,
+          onChanged: onChanged,
+        ),
+      ],
     );
   }
 }
