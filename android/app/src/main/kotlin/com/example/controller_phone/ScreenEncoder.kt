@@ -1,31 +1,30 @@
 package com.example.controller_phone
 
-import android.hardware.display.DisplayManager
-import android.hardware.display.VirtualDisplay
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
-import android.media.projection.MediaProjection
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import android.view.Surface
 import java.nio.ByteBuffer
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Captures the screen via [MediaProjection] and encodes it to an H.264 elementary stream
- * using a hardware [MediaCodec] encoder fed by a [VirtualDisplay].
+ * H.264 hardware encoder fed by a [MediaCodec] input [Surface].
+ *
+ * This class owns ONLY the codec — not the [android.media.projection.MediaProjection] or the
+ * [android.hardware.display.VirtualDisplay]. The owner ([LocalHostManager]) creates a single
+ * persistent VirtualDisplay and points it at [inputSurface]. That lets the encoder be swapped
+ * (resolution / bitrate change) by just repointing the display's surface, WITHOUT releasing and
+ * recreating the VirtualDisplay — on some devices releasing the display invalidates the
+ * MediaProjection ("Invalid media projection"), which would kill the stream.
  *
  * Frames (and the one-time codec config / SPS+PPS) are delivered through [listener] on the
- * encoder's own thread. The consumer ([LocalStreamServer]) is responsible for fan-out to clients.
+ * encoder's own drain thread.
  */
 class ScreenEncoder(
-    private val projection: MediaProjection,
     private val width: Int,
     private val height: Int,
-    private val dpi: Int,
     private val bitrate: Int = 6_000_000,
     private val frameRate: Int = 30,
 ) {
@@ -37,20 +36,16 @@ class ScreenEncoder(
     }
 
     private var codec: MediaCodec? = null
-    private var inputSurface: Surface? = null
-    private var virtualDisplay: VirtualDisplay? = null
+
+    /** The surface the VirtualDisplay must render into. Valid between [start] and [stop]. */
+    var inputSurface: Surface? = null
+        private set
+
     private var thread: Thread? = null
     private val running = AtomicBoolean(false)
 
     @Volatile private var configBytes: ByteArray? = null
     @Volatile private var listener: Listener? = null
-
-    private val projectionCallback = object : MediaProjection.Callback() {
-        override fun onStop() {
-            Log.w(TAG, "MediaProjection stopped by system")
-            stop()
-        }
-    }
 
     fun start(listener: Listener) {
         if (running.get()) return
@@ -77,20 +72,9 @@ class ScreenEncoder(
 
         val encoder = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
         encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-        val surface = encoder.createInputSurface()
+        inputSurface = encoder.createInputSurface()
         encoder.start()
         codec = encoder
-        inputSurface = surface
-
-        projection.registerCallback(projectionCallback, Handler(Looper.getMainLooper()))
-        // NOTE: must NOT use VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY — that tells the display to show
-        // only its own content and NOT mirror the screen, so the encoder surface stays empty.
-        virtualDisplay = projection.createVirtualDisplay(
-            "LocalStreamDisplay",
-            w, h, dpi,
-            DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC,
-            surface, null, null,
-        )
 
         running.set(true)
         thread = Thread({ drainLoop(encoder) }, "ScreenEncoderDrain").also { it.start() }
@@ -148,14 +132,11 @@ class ScreenEncoder(
         if (!running.getAndSet(false)) return
         try { thread?.join(500) } catch (_: InterruptedException) {}
         thread = null
-        try { virtualDisplay?.release() } catch (_: Exception) {}
-        virtualDisplay = null
         try { codec?.stop() } catch (_: Exception) {}
         try { codec?.release() } catch (_: Exception) {}
         codec = null
         try { inputSurface?.release() } catch (_: Exception) {}
         inputSurface = null
-        try { projection.unregisterCallback(projectionCallback) } catch (_: Exception) {}
         listener = null
         configBytes = null
         Log.d(TAG, "ScreenEncoder stopped")

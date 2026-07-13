@@ -171,17 +171,18 @@ class LocalStreamServer(
     }
 
     /**
-     * Swaps in a freshly-configured [ScreenEncoder] (new resolution/bitrate) without dropping the
-     * TCP connections. The new encoder emits fresh codec config, which is broadcast to every client;
-     * their decoders rebuild automatically. META (device size) is unchanged, so touch mapping holds.
+     * Attaches a freshly-built [ScreenEncoder] (new resolution/bitrate) as the video source without
+     * dropping the TCP connections. The caller ([LocalHostManager]) owns stopping the previous
+     * encoder and repointing the VirtualDisplay at the new [ScreenEncoder.inputSurface]. The new
+     * encoder emits fresh codec config, which is broadcast to every client so their decoders
+     * rebuild automatically. META (device size) is unchanged, so touch mapping holds.
      */
-    fun swapEncoder(newEncoder: ScreenEncoder) {
-        try { encoder.stop() } catch (_: Exception) {}
+    fun attachEncoder(newEncoder: ScreenEncoder) {
         encoder = newEncoder
         configBytes = null
         newEncoder.start(this)
         newEncoder.requestKeyframe()
-        Log.d(TAG, "encoder swapped")
+        Log.d(TAG, "encoder attached")
     }
 
     // ── ScreenEncoder.Listener ────────────────────────────────────────────────

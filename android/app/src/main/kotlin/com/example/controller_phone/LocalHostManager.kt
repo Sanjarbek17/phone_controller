@@ -1,8 +1,12 @@
 package com.example.controller_phone
 
 import android.content.Context
+import android.hardware.display.DisplayManager
+import android.hardware.display.VirtualDisplay
 import android.media.projection.MediaProjection
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.util.DisplayMetrics
 import android.util.Log
 import android.view.WindowManager
@@ -22,11 +26,22 @@ object LocalHostManager {
     private var server: LocalStreamServer? = null
     private var nsd: HostNsdHelper? = null
 
-    // Retained so the viewer can reconfigure encode quality mid-stream (see [setQuality]).
+    // The projection + a SINGLE persistent virtual display are retained for the whole session so the
+    // viewer can change encode quality mid-stream: on [setQuality] we swap only the encoder codec and
+    // repoint this display's surface. Releasing/recreating the display would invalidate the
+    // MediaProjection on some devices ("Invalid media projection").
     private var projectionRef: MediaProjection? = null
+    private var virtualDisplay: VirtualDisplay? = null
     private var deviceWidth = 0
     private var deviceHeight = 0
     private var deviceDpi = 0
+
+    private val projectionCallback = object : MediaProjection.Callback() {
+        override fun onStop() {
+            Log.w(TAG, "MediaProjection stopped by system")
+            stop()
+        }
+    }
 
     @Volatile private var runningPort: Int = -1
     @Volatile private var lastError: String? = null
@@ -84,11 +99,22 @@ object LocalHostManager {
             val encDims = encodeDims(DEFAULT_MAX_DIM)
 
             val enc = ScreenEncoder(
-                projection, encDims.first, encDims.second, dpi,
+                encDims.first, encDims.second,
                 bitrate = DEFAULT_BITRATE, frameRate = ENCODE_FPS,
             )
             val srv = LocalStreamServer(enc, width, height, rotation)
-            srv.start()
+            srv.start() // starts the encoder codec + creates its input surface
+
+            // One persistent virtual display, pointed at the encoder's input surface. NOTE: must NOT
+            // use VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY — that stops it mirroring the screen.
+            projection.registerCallback(projectionCallback, Handler(Looper.getMainLooper()))
+            virtualDisplay = projection.createVirtualDisplay(
+                "LocalStreamDisplay",
+                encDims.first, encDims.second, dpi,
+                DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC,
+                enc.inputSurface, null, null,
+            )
+
             val nsdHelper = HostNsdHelper(context.applicationContext)
             nsdHelper.register(srv.port, deviceName())
 
@@ -107,22 +133,32 @@ object LocalHostManager {
     }
 
     /**
-     * Reconfigures the live encoder to a new resolution cap / bitrate requested by the viewer.
-     * Rebuilds the encoder + virtual display but keeps the TCP server, sockets, and NSD alive.
+     * Reconfigures encode quality (resolution cap / bitrate) requested by the viewer. Swaps only the
+     * encoder codec and repoints the persistent virtual display's surface — the display, projection,
+     * TCP server, sockets, and NSD all stay alive, so there is no reconnect and META (device size,
+     * hence touch mapping) is unchanged.
      */
     @JvmStatic
     fun setQuality(maxDim: Int, bitrate: Int) {
-        val projection = projectionRef ?: return
+        val vd = virtualDisplay ?: return
         val srv = server ?: return
         try {
             val clampedMax = maxDim.coerceIn(240, 2000)
             val clampedBitrate = bitrate.coerceIn(300_000, 12_000_000)
             val dims = encodeDims(clampedMax)
+
+            // Detach the display from the old encoder's surface, then stop the old codec.
+            vd.surface = null
+            encoder?.stop()
+
+            // Build + start the new codec, hand it to the server, and point the display at it.
             val newEnc = ScreenEncoder(
-                projection, dims.first, dims.second, deviceDpi,
+                dims.first, dims.second,
                 bitrate = clampedBitrate, frameRate = ENCODE_FPS,
             )
-            srv.swapEncoder(newEnc)
+            srv.attachEncoder(newEnc)
+            vd.resize(dims.first, dims.second, deviceDpi)
+            vd.surface = newEnc.inputSurface
             encoder = newEnc
             Log.d(TAG, "quality set: ${dims.first}x${dims.second} @ ${clampedBitrate}bps")
         } catch (e: Exception) {
@@ -142,12 +178,17 @@ object LocalHostManager {
     @JvmStatic
     fun stop() {
         try { nsd?.unregister() } catch (_: Exception) {}
+        // Unregister the callback before releasing the display so the release doesn't re-enter stop().
+        try { projectionRef?.unregisterCallback(projectionCallback) } catch (_: Exception) {}
+        try { virtualDisplay?.surface = null } catch (_: Exception) {}
+        try { virtualDisplay?.release() } catch (_: Exception) {}
         try { server?.stop() } catch (_: Exception) {}
         // server.stop() already stops the encoder, but guard against partial init.
         try { encoder?.stop() } catch (_: Exception) {}
         nsd = null
         server = null
         encoder = null
+        virtualDisplay = null
         projectionRef = null
         deviceWidth = 0
         deviceHeight = 0
