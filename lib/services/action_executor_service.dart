@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:dio/dio.dart';
 import 'package:path_provider/path_provider.dart';
-import 'dart:io';
 import '../utils/platform_util.dart';
 import 'log_service.dart';
 import 'remote_control_client.dart';

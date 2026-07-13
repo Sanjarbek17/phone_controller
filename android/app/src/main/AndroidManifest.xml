@@ -7,6 +7,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- LAN screen sharing: sockets + NSD/mDNS discovery -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
     <application
         android:label="controller_phone"
@@ -18,6 +22,10 @@
             android:name="id.flutter.flutter_background_service.BackgroundService"
             android:foregroundServiceType="mediaProjection"
             tools:replace="android:foregroundServiceType" />
+        <service
+            android:name=".ScreenShareService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
         <service
             android:name=".PhoneControlAccessibilityService"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"

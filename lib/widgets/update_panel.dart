@@ -17,7 +17,6 @@ class _UpdatePanelState extends State<UpdatePanel> {
   bool _isDownloading = false;
   double _downloadProgress = 0.0;
   String _statusMessage = 'App Version: ${RemoteControlClient.appVersion}';
-  String? _latestVersion;
   bool _updateAvailable = false;
 
   String _getHttpUrl() {
@@ -48,7 +47,6 @@ class _UpdatePanelState extends State<UpdatePanel> {
         final current = RemoteControlClient.appVersion;
         
         setState(() {
-          _latestVersion = latest;
           _isChecking = false;
           if (latest != current) {
             _updateAvailable = true;
