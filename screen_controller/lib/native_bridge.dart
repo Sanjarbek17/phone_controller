@@ -16,6 +16,14 @@ class NativeBridge {
     return _stream!;
   }
 
+  /// Creates the native video texture and returns its Flutter texture id.
+  static Future<int> createTexture() async {
+    final id = await _method.invokeMethod<int>('createTexture');
+    return id ?? -1;
+  }
+
+  static Future<void> disposeTexture() => _method.invokeMethod('disposeTexture');
+
   static Future<void> startDiscovery() =>
       _method.invokeMethod('startDiscovery');
 

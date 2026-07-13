@@ -37,6 +37,7 @@ class _StreamPageState extends State<StreamPage> {
   int _hostWidth = 0;
   int _hostHeight = 0;
   bool _connected = false;
+  int? _textureId;
 
   // Last host-pixel position sent per active pointer, to coalesce redundant move events.
   final Map<int, Offset> _lastSent = {};
@@ -47,7 +48,15 @@ class _StreamPageState extends State<StreamPage> {
     // Hide this phone's own nav/status bars so the stream fills the screen.
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _sub = NativeBridge.events.listen(_onEvent);
-    NativeBridge.connect(widget.host, widget.port);
+    _start();
+  }
+
+  Future<void> _start() async {
+    // Create the native video texture first, then connect so the decoder has a surface.
+    final id = await NativeBridge.createTexture();
+    if (!mounted) return;
+    setState(() => _textureId = id);
+    await NativeBridge.connect(widget.host, widget.port);
   }
 
   @override
@@ -55,6 +64,7 @@ class _StreamPageState extends State<StreamPage> {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _sub?.cancel();
     NativeBridge.disconnect();
+    NativeBridge.disposeTexture();
     super.dispose();
   }
 
@@ -124,7 +134,10 @@ class _StreamPageState extends State<StreamPage> {
 
   @override
   Widget build(BuildContext context) {
-    final hasSize = _hostWidth > 0 && _hostHeight > 0;
+    final hasSize = _hostWidth > 0 &&
+        _hostHeight > 0 &&
+        _textureId != null &&
+        _textureId! >= 0;
     return Scaffold(
       backgroundColor: Colors.black,
       body: Center(
@@ -143,11 +156,7 @@ class _StreamPageState extends State<StreamPage> {
                           _onPointerEnd(e.pointer, e.localPosition, box),
                       onPointerCancel: (e) =>
                           _onPointerEnd(e.pointer, e.localPosition, box),
-                      child: const IgnorePointer(
-                        child: AndroidView(
-                          viewType: 'screen_controller/stream_view',
-                        ),
-                      ),
+                      child: Texture(textureId: _textureId!),
                     );
                   },
                 ),

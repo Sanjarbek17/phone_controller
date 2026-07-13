@@ -1,5 +1,6 @@
 package com.example.screen_controller
 
+import android.graphics.SurfaceTexture
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -21,23 +22,26 @@ object StreamSession : StreamClient.Listener {
     @Volatile var eventSink: EventChannel.EventSink? = null
 
     private var surface: Surface? = null
+    private var surfaceTexture: SurfaceTexture? = null
     private var client: StreamClient? = null
     private var decoder: H264Decoder? = null
     private var configData: ByteArray? = null
     private var metaWidth = 0
     private var metaHeight = 0
 
-    // ── Platform view lifecycle ───────────────────────────────────────────────
+    // ── Video texture lifecycle ───────────────────────────────────────────────
 
     @Synchronized
-    fun setSurface(s: Surface) {
+    fun setSurface(s: Surface, texture: SurfaceTexture?) {
         surface = s
+        surfaceTexture = texture
         maybeStartDecoder()
     }
 
     @Synchronized
     fun clearSurface() {
         surface = null
+        surfaceTexture = null
         decoder?.stop()
         decoder = null
     }
@@ -117,6 +121,8 @@ object StreamSession : StreamClient.Listener {
             return
         }
         try {
+            // Size the texture to the video so the Flutter Texture widget shows correct dimensions.
+            surfaceTexture?.setDefaultBufferSize(metaWidth, metaHeight)
             val d = H264Decoder(s, metaWidth, metaHeight, config)
             d.start()
             decoder = d
