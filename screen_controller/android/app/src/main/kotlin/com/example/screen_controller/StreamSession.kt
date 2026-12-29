@@ -6,14 +6,13 @@ import android.os.Looper
 import android.util.Log
 import android.view.Surface
 import io.flutter.plugin.common.EventChannel
-import org.json.JSONObject
 
 /**
  * Coordinates the three moving parts of the viewer: the platform-view [Surface], the
  * [StreamClient] network connection, and the [H264Decoder]. A decoder is (re)created once the
- * surface, codec config, and META dimensions are all available.
+ * surface and codec config are both available.
  *
- * Events (connection state, META) are forwarded to Dart through an [EventChannel.EventSink].
+ * Events (connection state, META, video errors) are forwarded to Dart through an [EventChannel.EventSink].
  */
 object StreamSession : StreamClient.Listener {
     private const val TAG = "StreamSession"
@@ -26,8 +25,6 @@ object StreamSession : StreamClient.Listener {
     private var client: StreamClient? = null
     private var decoder: H264Decoder? = null
     private var configData: ByteArray? = null
-    private var metaWidth = 0
-    private var metaHeight = 0
 
     // ── Video texture lifecycle ───────────────────────────────────────────────
 
@@ -63,8 +60,6 @@ object StreamSession : StreamClient.Listener {
         decoder?.stop()
         decoder = null
         configData = null
-        metaWidth = 0
-        metaHeight = 0
     }
 
     fun sendInput(json: String) {
@@ -73,24 +68,16 @@ object StreamSession : StreamClient.Listener {
 
     // ── StreamClient.Listener (network thread) ────────────────────────────────
 
+    /** META is the host's screen size: Dart needs it for touch mapping, the decoder does not. */
     override fun onMeta(json: String) {
-        try {
-            val obj = JSONObject(json)
-            synchronized(this) {
-                metaWidth = obj.optInt("width", metaWidth)
-                metaHeight = obj.optInt("height", metaHeight)
-                maybeStartDecoder()
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "onMeta parse failed: ${e.message}")
-        }
         emit(mapOf("type" to "meta", "data" to json))
     }
 
     @Synchronized
     override fun onVideoConfig(config: ByteArray) {
+        // The host repeats the config for every viewer that connects; only a new one needs a rebuild.
+        if (decoder != null && configData.contentEquals(config)) return
         configData = config
-        // A new config means a new stream parameters set — rebuild the decoder.
         decoder?.stop()
         decoder = null
         maybeStartDecoder()
@@ -115,22 +102,31 @@ object StreamSession : StreamClient.Listener {
     // ── Internals ─────────────────────────────────────────────────────────────
 
     private fun maybeStartDecoder() {
-        val s = surface
-        val config = configData
-        if (decoder != null || s == null || config == null || metaWidth <= 0 || metaHeight <= 0) {
+        val s = surface ?: return
+        val config = configData ?: return
+        if (decoder != null) return
+        val size = SpsParser.parse(config)
+        if (size == null) {
+            reportVideoError("unreadable video config from the host")
             return
         }
         try {
-            // Size the texture to the video so the Flutter Texture widget shows correct dimensions.
-            surfaceTexture?.setDefaultBufferSize(metaWidth, metaHeight)
-            val d = H264Decoder(s, metaWidth, metaHeight, config)
+            surfaceTexture?.setDefaultBufferSize(size.width, size.height)
+            val d = H264Decoder(s, size.width, size.height, config, ::reportVideoError)
             d.start()
             decoder = d
+            emit(mapOf("type" to "video"))
             // We may have missed the host's initial keyframe (surface arrived late); ask for one.
             sendInput("{\"action\":\"keyframe\"}")
         } catch (e: Exception) {
-            Log.e(TAG, "failed to start decoder: ${e.message}")
+            reportVideoError("${size.width}x${size.height}: ${H264Decoder.describe(e)}")
         }
+    }
+
+    /** Shown by the stream page, so a phone that can't decode doesn't just stay black. */
+    private fun reportVideoError(reason: String) {
+        Log.e(TAG, "video error: $reason")
+        emit(mapOf("type" to "video", "error" to reason))
     }
 
     private fun emit(event: Map<String, Any?>) {

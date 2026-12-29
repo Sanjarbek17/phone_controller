@@ -39,6 +39,9 @@ class _StreamPageState extends State<StreamPage> {
   bool _connected = false;
   int? _textureId;
 
+  /// Why this phone can't show the video, or null while decoding works.
+  String? _videoError;
+
   // Last host-pixel position sent per active pointer, to coalesce redundant move events.
   final Map<int, Offset> _lastSent = {};
 
@@ -72,12 +75,16 @@ class _StreamPageState extends State<StreamPage> {
     switch (event['type']) {
       case 'meta':
         try {
-          final data = jsonDecode(event['data'] as String) as Map<String, dynamic>;
+          final data =
+              jsonDecode(event['data'] as String) as Map<String, dynamic>;
           setState(() {
             _hostWidth = (data['width'] as num?)?.toInt() ?? _hostWidth;
             _hostHeight = (data['height'] as num?)?.toInt() ?? _hostHeight;
           });
         } catch (_) {}
+        break;
+      case 'video':
+        setState(() => _videoError = event['error'] as String?);
         break;
       case 'state':
         final connected = event['connected'] == true;
@@ -134,20 +141,32 @@ class _StreamPageState extends State<StreamPage> {
 
   @override
   Widget build(BuildContext context) {
-    final hasSize = _hostWidth > 0 &&
+    final hasSize =
+        _hostWidth > 0 &&
         _hostHeight > 0 &&
         _textureId != null &&
         _textureId! >= 0;
     return Scaffold(
       backgroundColor: Colors.black,
       body: Center(
-        child: hasSize
+        child: _videoError != null
+            ? Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  "This phone can't play the video.\n$_videoError",
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white70),
+                ),
+              )
+            : hasSize
             ? AspectRatio(
                 aspectRatio: _hostWidth / _hostHeight,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    final box =
-                        Size(constraints.maxWidth, constraints.maxHeight);
+                    final box = Size(
+                      constraints.maxWidth,
+                      constraints.maxHeight,
+                    );
                     return Listener(
                       behavior: HitTestBehavior.opaque,
                       onPointerDown: (e) => _onPointerDown(e, box),
