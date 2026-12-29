@@ -402,9 +402,9 @@ class HelperAccessibilityService : AccessibilityService() {
     private fun runToggleStateAutomation(node: AccessibilityNodeInfo) {
         when (currentState) {
             AutoState.LOOKING_FOR_APP_IN_LIST -> {
-                // Look for "controller_phone", "downloaded apps", or "installed services"
-                if (findAndClickText(node, "controller_phone")) {
-                    Log.d(TAG, "Found and clicked controller_phone")
+                // Look for "Phone Controller", "downloaded apps", or "installed services"
+                if (findAndClickText(node, "Phone Controller")) {
+                    Log.d(TAG, "Found and clicked Phone Controller")
                     currentState = AutoState.LOOKING_FOR_SWITCH_OFF
                     return
                 }
@@ -542,7 +542,7 @@ class HelperAccessibilityService : AccessibilityService() {
                 className.contains("ToggleButton", ignoreCase = true) ||
                 className.contains("CheckBox", ignoreCase = true)
                 
-        val isUseText = text.contains("use ") || text.contains("controller_phone") || text.contains("service")
+        val isUseText = text.contains("use ") || text.contains("phone controller") || text.contains("service")
         
         if ((isSwitch || isUseText) && node.isEnabled) {
             // Find clickable target: either the node itself or its clickable parent

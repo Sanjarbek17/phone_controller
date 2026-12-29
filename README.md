@@ -1,6 +1,6 @@
-# controller_phone
+# Phone Controller
 
-A new Flutter project.
+Flutter app for the Phone Controller project (Dart package `phone_controller`).
 
 ## Getting Started
 

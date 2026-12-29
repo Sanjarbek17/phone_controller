@@ -7,7 +7,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:controller_phone/main.dart';
+import 'package:phone_controller/main.dart';
 
 void main() {
   testWidgets('Smoke test', (WidgetTester tester) async {
