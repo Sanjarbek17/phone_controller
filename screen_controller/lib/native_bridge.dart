@@ -3,16 +3,18 @@ import 'package:flutter/services.dart';
 
 /// Thin wrapper over the native method/event channels exposed by `MainActivity`.
 class NativeBridge {
-  static const MethodChannel _method = MethodChannel('screen_controller/native');
+  static const MethodChannel _method = MethodChannel(
+    'screen_controller/native',
+  );
   static const EventChannel _events = EventChannel('screen_controller/events');
 
   static Stream<Map<String, dynamic>>? _stream;
 
-  /// Broadcast stream of native events: `{type: host|state|meta, ...}`.
+  /// Broadcast stream of native events: `{type: host|state|meta|video, ...}`.
   static Stream<Map<String, dynamic>> get events {
-    _stream ??= _events
-        .receiveBroadcastStream()
-        .map((e) => Map<String, dynamic>.from(e as Map));
+    _stream ??= _events.receiveBroadcastStream().map(
+      (e) => Map<String, dynamic>.from(e as Map),
+    );
     return _stream!;
   }
 
@@ -22,7 +24,8 @@ class NativeBridge {
     return id ?? -1;
   }
 
-  static Future<void> disposeTexture() => _method.invokeMethod('disposeTexture');
+  static Future<void> disposeTexture() =>
+      _method.invokeMethod('disposeTexture');
 
   static Future<void> startDiscovery() =>
       _method.invokeMethod('startDiscovery');
