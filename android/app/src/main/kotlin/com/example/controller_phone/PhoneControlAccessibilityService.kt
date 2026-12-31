@@ -5,11 +5,14 @@ import android.content.Context
 import android.accessibilityservice.GestureDescription
 import android.graphics.Bitmap
 import android.graphics.Path
+import android.graphics.Rect
 import android.os.Build
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.util.Log
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
 import android.media.projection.MediaProjection
@@ -452,54 +455,53 @@ class PhoneControlAccessibilityService : AccessibilityService() {
 
     // ── Screen reading ────────────────────────────────────────────────────────
 
-    /// Returns a compact, token-efficient snapshot of what's visible on screen.
+    /**
+     * What is on screen now, as JSON: `{package, title, elements:[{type, label, detail, id,
+     * pressable, enabled, selected, checked, bounds}]}`, or `{error}` when it can't be read.
+     */
     fun getScreenContent(): String {
-        val root = rootInActiveWindow ?: return "[screen not accessible]"
-        return try {
-            buildString {
-                // Window title
-                windows?.firstOrNull()?.title?.toString()
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { append("Window: $it\n") }
-                // Node tree (max 60 entries to stay within model token budget)
-                val nodes = mutableListOf<String>()
-                collectNodes(root, nodes, limit = 60)
-                nodes.forEach { append(it).append('\n') }
-            }.trim()
-        } finally {
-            root.recycle()
+        val root = rootInActiveWindow
+            ?: return JSONObject().put("error", "screen not accessible").toString()
+        val elements = JSONArray()
+        for (e in ScreenReader.elements(copyOf(root))) {
+            elements.put(
+                JSONObject()
+                    .put("type", e.type)
+                    .put("label", e.label)
+                    .put("detail", e.detail)
+                    .put("id", e.id ?: JSONObject.NULL)
+                    .put("pressable", e.pressable)
+                    .put("enabled", e.enabled)
+                    .put("selected", e.selected)
+                    .put("checked", e.checked ?: JSONObject.NULL)
+                    .put("bounds", JSONArray(listOf(e.bounds.left, e.bounds.top, e.bounds.right, e.bounds.bottom)))
+            )
         }
+        return JSONObject()
+            .put("package", root.packageName?.toString() ?: "")
+            .put("title", root.window?.title?.toString() ?: "")
+            .put("elements", elements)
+            .toString()
     }
 
-    private fun collectNodes(
-        node: AccessibilityNodeInfo,
-        out: MutableList<String>,
-        limit: Int,
-    ) {
-        if (out.size >= limit) return
-        // NOTE: do NOT recycle `node` here — the caller owns its lifecycle.
-        // Only children obtained via getChild() are ours to recycle.
-        if (!node.isVisibleToUser) return
-
-        val text  = node.text?.toString()?.trim()
-        val desc  = node.contentDescription?.toString()?.trim()
-        val label = text?.takeIf { it.isNotBlank() } ?: desc?.takeIf { it.isNotBlank() }
-
-        if (!label.isNullOrBlank() && label.length > 1) {
-            val type = when {
-                node.isEditable  -> "input"
-                node.isClickable -> "button"
-                node.isFocusable -> "link"
-                else             -> "text"
-            }
-            out.add("[$type] $label")
-        }
-
-        for (i in 0 until node.childCount) {
-            val child = node.getChild(i) ?: continue
-            collectNodes(child, out, limit)  // child ownership passes in
-            child.recycle()                 // we recycle after we're done
-        }
+    /** Copies the live tree; each copy keeps its node in [ScreenNode.source] so it can be pressed. */
+    private fun copyOf(node: AccessibilityNodeInfo): ScreenNode {
+        val r = Rect().also { node.getBoundsInScreen(it) }
+        return ScreenNode(
+            text = node.text?.toString(),
+            description = node.contentDescription?.toString(),
+            id = node.viewIdResourceName,
+            visible = node.isVisibleToUser,
+            enabled = node.isEnabled,
+            clickable = node.isClickable,
+            editable = node.isEditable,
+            scrollable = node.isScrollable,
+            selected = node.isSelected,
+            checked = if (node.isCheckable) node.isChecked else null,
+            bounds = Box(r.left, r.top, r.right, r.bottom),
+            source = node,
+            children = (0 until node.childCount).mapNotNull { node.getChild(it) }.map { copyOf(it) },
+        )
     }
 
     fun wakeUp(): Boolean {
@@ -546,35 +548,11 @@ class PhoneControlAccessibilityService : AccessibilityService() {
 
     // ── Click by label ────────────────────────────────────────────────────────
 
-    /// Fuzzy-finds the first visible, clickable node whose text/desc contains
-    /// [label] (case-insensitive) and clicks it. Returns true on success.
+    /** Presses the element showing [label] (see [ScreenReader.findPressTarget]). */
     fun clickByLabel(label: String): Boolean {
         val root = rootInActiveWindow ?: return false
-        return try {
-            findAndClick(root, label.lowercase().trim())
-        } finally {
-            root.recycle()
-        }
-    }
-
-    private fun findAndClick(node: AccessibilityNodeInfo, label: String): Boolean {
-        if (node.isVisibleToUser) {
-            val text = node.text?.toString()?.lowercase() ?: ""
-            val desc = node.contentDescription?.toString()?.lowercase() ?: ""
-            if ((text.contains(label) || desc.contains(label)) && node.isEnabled) {
-                // Walk up to find a clickable ancestor if this node isn't clickable
-                if (node.isClickable) {
-                    return node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                }
-            }
-        }
-        for (i in 0 until node.childCount) {
-            val child = node.getChild(i) ?: continue
-            val found = findAndClick(child, label)
-            child.recycle()
-            if (found) return true
-        }
-        return false
+        val target = ScreenReader.findPressTarget(copyOf(root), label)?.source as? AccessibilityNodeInfo
+        return target?.performAction(AccessibilityNodeInfo.ACTION_CLICK) ?: false
     }
 
     companion object {

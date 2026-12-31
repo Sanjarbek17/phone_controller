@@ -398,8 +398,8 @@ class VoiceControlPlugin: FlutterPlugin, MethodCallHandler, ActivityAware {
                 result.success(true)
             }
             "getScreenContent" -> {
-                if (service == null) return result.success("[accessibility service not connected]")
-                val content = service.javaClass.getMethod("getScreenContent").invoke(service) as? String ?: "[accessibility service not connected]"
+                if (service == null) return result.success("{\"error\":\"accessibility service not connected\"}")
+                val content = service.javaClass.getMethod("getScreenContent").invoke(service) as? String ?: "{\"error\":\"accessibility service not connected\"}"
                 result.success(content)
             }
             "takeScreenshot" -> {

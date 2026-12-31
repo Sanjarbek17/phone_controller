@@ -2,8 +2,8 @@ import 'package:flutter/services.dart';
 
 /// Single responsibility: read screen content from the Accessibility Service.
 ///
-/// Returns a compact text snapshot of what is currently visible on screen,
-/// including window title, visible text, buttons, and input fields.
+/// Returns JSON listing what is on screen: every button, switch, input and text
+/// with its label, view ID, state and position.
 class ScreenReaderService {
   static const _platform = MethodChannel('com.example.controller_phone/voice_control');
 

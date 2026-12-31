@@ -18,6 +18,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  *   VIDEO_CONFIG (1)  host->viewer  SPS+PPS codec-specific data
  *   VIDEO (2)         host->viewer  [1 byte keyframe flag][H.264 access unit]
  *   INPUT (3)         viewer->host  JSON control command
+ *   REPLY (4)         host->viewer  JSON answer to a "screen" or "click" command
  */
 class LocalStreamServer(
     private var encoder: ScreenEncoder,
@@ -107,7 +108,7 @@ class LocalStreamServer(
                 val payload = ByteArray(len)
                 if (!readFully(input, payload, len)) break
                 if (channel == CH_INPUT) {
-                    dispatchInput(String(payload, Charsets.UTF_8))
+                    dispatchInput(conn, String(payload, Charsets.UTF_8))
                 }
             }
         } catch (e: Exception) {
@@ -119,7 +120,7 @@ class LocalStreamServer(
         }
     }
 
-    private fun dispatchInput(json: String) {
+    private fun dispatchInput(conn: ClientConnection, json: String) {
         try {
             val obj = JSONObject(json)
             val action = obj.optString("action")
@@ -139,6 +140,10 @@ class LocalStreamServer(
             val service = PhoneControlAccessibilityService.instance
             if (service == null) {
                 Log.w(TAG, "input dropped: accessibility service not connected")
+                if (action == "screen" || action == "click") {
+                    val error = JSONObject().put("error", "accessibility service is off")
+                    conn.send(CH_REPLY, error.toString().toByteArray(Charsets.UTF_8))
+                }
                 return
             }
             when (action) {
@@ -163,6 +168,11 @@ class LocalStreamServer(
                 "home" -> service.performHome()
                 "recents" -> service.performRecents()
                 "text" -> service.inputText(obj.optString("text"))
+                "screen" -> conn.send(CH_REPLY, service.getScreenContent().toByteArray(Charsets.UTF_8))
+                "click" -> {
+                    val clicked = service.clickByLabel(obj.optString("label"))
+                    conn.send(CH_REPLY, JSONObject().put("clicked", clicked).toString().toByteArray(Charsets.UTF_8))
+                }
                 else -> Log.w(TAG, "unknown action: $json")
             }
         } catch (e: Exception) {
@@ -253,6 +263,7 @@ class LocalStreamServer(
         const val CH_VIDEO_CONFIG = 1
         const val CH_VIDEO = 2
         const val CH_INPUT = 3
+        const val CH_REPLY = 4
         private const val MAX_FRAME = 8 * 1024 * 1024
 
         private fun readFully(input: BufferedInputStream, buf: ByteArray, len: Int): Boolean {
