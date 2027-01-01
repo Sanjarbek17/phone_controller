@@ -33,18 +33,8 @@ class PlatformUtil {
     }
   }
 
-  static Future<bool> requestScreenCapturePermission() async {
-    try {
-      final granted = await _platform.invokeMethod<bool>('requestScreenCapturePermission');
-      return granted ?? false;
-    } catch (e) {
-      logger.log("Error requesting screen capture: $e");
-      return false;
-    }
-  }
-
-  /// Always shows the screen-capture prompt (unlike [requestScreenCapturePermission],
-  /// which short-circuits on API 30+). Required for continuous H.264 streaming.
+  /// Shows the screen-capture prompt, needed for continuous H.264 streaming. Android allows one
+  /// screen share at a time, so only ask when the user presses Start Sharing.
   static Future<bool> requestScreenCaptureForStreaming() async {
     try {
       final granted =

@@ -50,7 +50,6 @@ class _ControlPageState extends State<ControlPage> with WidgetsBindingObserver {
       await PlatformUtil.openAccessibilitySettings();
     }
     if (!kIsWeb) {
-      await PlatformUtil.requestScreenCapturePermission();
       remoteControlClient.connect();
     }
   }

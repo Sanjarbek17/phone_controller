@@ -32,7 +32,17 @@ class PhoneControlAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         Log.d(TAG, "Service Connected")
         instance = this
+        commands.stop()
+        commands = CommandServer(this).also { it.start() }
     }
+
+    override fun onDestroy() {
+        commands.stop()
+        if (instance === this) instance = null
+        super.onDestroy()
+    }
+
+    private var commands = CommandServer(this)
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val recorder = recorder ?: return

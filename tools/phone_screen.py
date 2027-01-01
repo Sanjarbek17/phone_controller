@@ -1,4 +1,10 @@
-"""Read or click the shared phone's screen over Wi-Fi (start "Local Screen Share" on it first).
+"""Read or click the phone's screen.
+
+Over the cable, with no screen sharing (Handsfree accessibility must be on):
+  adb forward tcp:7846 tcp:7846
+  python3 tools/phone_screen.py usb --maps
+
+Over Wi-Fi, after pressing Start Sharing in Handsfree:
 
   python3 tools/phone_screen.py 192.168.1.42                 # list what is on screen
   python3 tools/phone_screen.py 192.168.1.42 --click Bluetooth
@@ -36,10 +42,19 @@ def ask(sock, command):
             return json.loads(body)
 
 
+def ask_usb(port, command):
+    with socket.create_connection(("127.0.0.1", port), timeout=60) as sock:
+        sock.sendall(json.dumps(command).encode() + b"\n")
+        line = sock.makefile().readline()
+    if not line:
+        raise SystemExit("Handsfree did not answer. Is its accessibility on?")
+    return json.loads(line)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("host")
-    p.add_argument("--port", type=int, default=7845)
+    p.add_argument("host", help='the phone\'s address, or "usb"')
+    p.add_argument("--port", type=int)
     p.add_argument("--click", metavar="LABEL")
     p.add_argument("--json", action="store_true")
     p.add_argument("--record", choices=["on", "off"])
@@ -57,8 +72,11 @@ def main():
         command = {"action": "goto", "app": args.goto[0], "screen": args.goto[1]}
     else:
         command = {"action": "screen"}
-    with socket.create_connection((args.host, args.port), timeout=10) as sock:
-        screen = ask(sock, command)
+    if args.host == "usb":
+        screen = ask_usb(args.port or 7846, command)
+    else:
+        with socket.create_connection((args.host, args.port or 7845), timeout=10) as sock:
+            screen = ask(sock, command)
     if screen.get("error"):
         raise SystemExit(screen["error"])
     if args.goto:
