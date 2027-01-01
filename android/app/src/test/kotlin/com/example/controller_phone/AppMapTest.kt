@@ -140,4 +140,19 @@ class AppMapTest {
         assertTrue(failure(p, "Nowhere").contains("Nowhere"))
         assertEquals(emptyList<String>(), p.pressed)
     }
+
+    @Test
+    fun remembersWhatScreensAreForAlsoWhenTheMapGrows() {
+        val store = MapStore(tmp.root.resolve("described"))
+        store.add("a", Step("Home", Press("Sound", null), "Sound"))
+        assertEquals(listOf("Nowhere"), store.describe("a", mapOf("Sound" to "How loud it is", "Nowhere" to "x")))
+        store.add("a", Step("Home", Press("Display", null), "Display"))
+        assertEquals(mapOf("Sound" to "How loud it is"), store.load("a")!!.about)
+        assertEquals(2, store.load("a")!!.steps.size)
+    }
+
+    @Test
+    fun readsMapsSavedWithoutDescriptions() {
+        assertEquals(emptyMap<String, String>(), AppMap.fromJson("""{"app":"a","steps":[]}""").about)
+    }
 }

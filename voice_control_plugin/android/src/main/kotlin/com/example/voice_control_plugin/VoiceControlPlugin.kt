@@ -448,17 +448,17 @@ class VoiceControlPlugin: FlutterPlugin, MethodCallHandler, ActivityAware {
                 if (call.method != "getMaps") service.javaClass.getMethod(call.method).invoke(service)
                 result.success(service.javaClass.getMethod("getMaps").invoke(service))
             }
-            "goToScreen" -> {
+            "goToScreen", "say" -> {
                 if (service == null) return result.error("NO_SERVICE", "Accessibility is off", null)
-                val app = call.argument<String>("app") ?: ""
-                val screen = call.argument<String>("screen") ?: ""
+                val names = if (call.method == "say") listOf("text") else listOf("app", "screen")
+                val values = names.map { call.argument<String>(it) ?: "" }.toTypedArray()
                 // Following a map takes seconds, so keep it off the main thread.
                 Thread {
                     val answer = try {
-                        service.javaClass.getMethod("goToScreen", String::class.java, String::class.java)
-                            .invoke(service, app, screen) as String
+                        service.javaClass.getMethod(call.method, *Array(values.size) { String::class.java })
+                            .invoke(service, *values) as String
                     } catch (e: Exception) {
-                        android.util.Log.e("VoiceControlPlugin", "goToScreen failed", e)
+                        android.util.Log.e("VoiceControlPlugin", "${call.method} failed", e)
                         null
                     }
                     android.os.Handler(android.os.Looper.getMainLooper()).post {

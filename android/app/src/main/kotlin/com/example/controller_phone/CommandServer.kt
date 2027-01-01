@@ -56,7 +56,7 @@ class CommandServer(private val service: PhoneControlAccessibilityService) {
     companion object {
         private const val TAG = "CommandServer"
         const val PORT = 7846
-        val ACTIONS = setOf("screen", "click", "record", "maps", "goto")
+        val ACTIONS = setOf("screen", "click", "record", "maps", "goto", "describe", "find", "say")
 
         fun error(message: String): String = JSONObject().put("error", message).toString()
 
@@ -71,6 +71,14 @@ class CommandServer(private val service: PhoneControlAccessibilityService) {
                 }
                 "maps" -> service.getMaps()
                 "goto" -> service.goToScreen(command.optString("app"), command.optString("screen"))
+                "describe" -> {
+                    val about = command.getJSONObject("about")
+                    service.describeMap(command.optString("app"), about.keys().asSequence().associateWith { about.getString(it) })
+                }
+                "find" -> service.findPages(command.getString("text"), command.optJSONArray("pages")?.let { pages ->
+                    (0 until pages.length()).map { pages.getJSONArray(it) }.map { Page("", it.getString(0), it.getString(1)) }
+                })
+                "say" -> service.say(command.getString("text"))
                 else -> null
             }
     }

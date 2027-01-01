@@ -113,6 +113,49 @@ class PhoneControlAccessibilityService : AccessibilityService() {
         return JSONObject().put("ok", error == null).put("error", error ?: JSONObject.NULL).toString()
     }
 
+    fun describeMap(app: String, about: Map<String, String>): String =
+        JSONObject().put("unknown", JSONArray(maps.describe(app, about))).toString()
+
+    // ── Plain sentences ───────────────────────────────────────────────────────
+
+    private val finder by lazy { PageFinder(assets) }
+
+    /** `{pages}`: how well each page fits [text], best first. Opens nothing. */
+    fun findPages(text: String, pages: List<Page>? = null): String {
+        val ranked = finder.rank(text, pages ?: mappedPages()).map { toJson(it.page).put("fit", it.fit) }
+        return JSONObject().put("pages", JSONArray(ranked)).toString()
+    }
+
+    /**
+     * Opens the page that [text] asks for. Answers `{opened}` when sure, `{choices}` when two pages
+     * fit about equally, or `{error}`. Blocks, so never call it on the main thread.
+     */
+    fun say(text: String): String {
+        val answer = JSONObject().put("opened", JSONObject.NULL).put("choices", JSONArray()).put("error", JSONObject.NULL)
+        try {
+            val pages = mappedPages()
+            val found = PageFinder.decide(finder.rank(text, pages))
+            when (found.size) {
+                0 -> answer.put("error", if (pages.isEmpty()) "There are no app maps yet." else "I don't know a page for that.")
+                1 -> {
+                    val went = JSONObject(goToScreen(found[0].app, found[0].title))
+                    if (went.getBoolean("ok")) answer.put("opened", toJson(found[0])) else answer.put("error", went.getString("error"))
+                }
+                else -> answer.put("choices", JSONArray(found.map(::toJson)))
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "say failed", e)
+            answer.put("error", e.message ?: e.javaClass.simpleName)
+        }
+        return answer.toString()
+    }
+
+    private fun mappedPages(): List<Page> =
+        maps.all().flatMap { map -> map.screens.map { Page(map.app, it, map.about[it].orEmpty()) } }
+
+    private fun toJson(page: Page) =
+        JSONObject().put("app", page.app).put("name", appName(page.app)).put("screen", page.title)
+
     private fun appName(app: String): String = try {
         packageManager.getApplicationLabel(packageManager.getApplicationInfo(app, 0)).toString()
     } catch (e: android.content.pm.PackageManager.NameNotFoundException) {

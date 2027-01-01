@@ -1,0 +1,3 @@
+matcher.onnx is a modified copy of sentence-transformers/all-MiniLM-L6-v2, licensed under the Apache License 2.0
+(https://www.apache.org/licenses/LICENSE-2.0). Changes: trained further on the sentences in training/, converted to
+ONNX and stored with 8-bit numbers (training/train_match.py and training/export_match.py).

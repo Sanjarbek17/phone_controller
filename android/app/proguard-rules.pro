@@ -29,3 +29,6 @@
 # so it must not be renamed/obfuscated by R8.
 -keep class com.example.controller_phone.LocalHostManager { *; }
 -keep class com.example.controller_phone.ScreenShareService { *; }
+
+# Its native code looks these up by name.
+-keep class ai.onnxruntime.** { *; }

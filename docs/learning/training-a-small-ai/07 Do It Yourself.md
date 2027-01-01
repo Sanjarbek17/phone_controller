@@ -36,10 +36,16 @@ ssh satira 'grep -E "^before|^round|^saved" ~/dev/handsfree-training/train.log; 
 ssh satira 'cd ~/dev/handsfree-training && .venv/bin/python exam.py trained'
 ```
 
-If it passes, make the file for the phone:
+Those steps train the **writing** model. Handsfree uses the **comparing** one ([[08 Comparing Instead Of Writing]]), which trains in 2 minutes:
 
 ```bash
-ssh satira 'cd ~/dev/handsfree-training && .venv/bin/python llama.cpp/convert_hf_to_gguf.py trained --outtype q8_0 --outfile trained.gguf'
+ssh satira 'cd ~/dev/handsfree-training && .venv/bin/python train_match.py --out matcher && .venv/bin/python match.py matcher'
+```
+
+If the practice score is better than before, make the phone version, then ask for a new Handsfree build:
+
+```bash
+ssh satira 'cd ~/dev/handsfree-training && .venv/bin/python export_match.py matcher'
 ```
 
 > [!example] A good first experiment

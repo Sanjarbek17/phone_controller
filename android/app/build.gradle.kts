@@ -28,6 +28,9 @@ android {
         manifestPlaceholders += mapOf("foregroundServiceType" to "microphone")
     }
 
+    // The model runner is big, so leave out the kinds of processor our phone doesn't have.
+    packaging.jniLibs.excludes += listOf("lib/armeabi-v7a/**", "lib/x86/**", "lib/x86_64/**")
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
@@ -52,6 +55,7 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0") // runs assets/matcher.onnx
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303") // Android's own org.json is a stub in unit tests
 }

@@ -13,11 +13,24 @@ class MapStore(private val dir: File) {
     fun add(app: String, step: Step) {
         val map = load(app) ?: AppMap(app)
         map.add(step)
+        save(map)
+    }
+
+    /** Adds to what the screens of [app] are for. Returns the names in [about] that are not on the map. */
+    @Synchronized
+    fun describe(app: String, about: Map<String, String>): List<String> {
+        val map = checkNotNull(load(app)) { "there is no map for $app" }
+        val (known, unknown) = about.keys.partition { it in map.screens }
+        save(AppMap(app, map.steps, map.about + about.filterKeys { it in known }))
+        return unknown
+    }
+
+    private fun save(map: AppMap) {
         dir.mkdirs()
         // Write aside then rename, so a crash can't leave half a map.
-        val part = File(dir, "$app.part")
+        val part = File(dir, "${map.app}.part")
         part.writeText(map.toJson())
-        check(part.renameTo(file(app))) { "could not save the map for $app" }
+        check(part.renameTo(file(map.app))) { "could not save the map for ${map.app}" }
     }
 
     @Synchronized
