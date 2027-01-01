@@ -29,7 +29,7 @@ class AppHeader extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'PHONE CONTROLLER',
+                  'HANDSFREE',
                   style: TextStyle(
                     fontSize: 10,
                     fontWeight: FontWeight.bold,

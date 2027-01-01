@@ -27,7 +27,7 @@ Future<void> initializeService() async {
       autoStart: false,
       isForegroundMode: true,
       notificationChannelId: 'remote_control_channel',
-      initialNotificationTitle: 'Phone Controller',
+      initialNotificationTitle: 'Handsfree',
       initialNotificationContent: 'Remote control active...',
       foregroundServiceNotificationId: 888,
     ),
@@ -80,7 +80,7 @@ class PhoneControllerApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Phone Controller',
+      title: 'Handsfree',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
