@@ -579,7 +579,7 @@ class PhoneControlAccessibilityService : AccessibilityService() {
 
     private fun readScreen(): Screen? {
         val root = rootInActiveWindow ?: return null
-        return Screen(root.packageName?.toString() ?: "", root.window?.title?.toString() ?: "", copyOf(root))
+        return Screen(root.packageName?.toString() ?: "", root.window?.title?.toString() ?: "", copyOf(root), root.windowId)
     }
 
     /** Copies the live tree; each copy keeps its node in [ScreenNode.source] so it can be pressed. */

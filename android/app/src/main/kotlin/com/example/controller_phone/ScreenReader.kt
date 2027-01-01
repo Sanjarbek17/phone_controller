@@ -53,8 +53,8 @@ data class ScreenElement(
     val bounds: Box,
 )
 
-/** One readable screen of an app. */
-class Screen(val app: String, val title: String, val root: ScreenNode) {
+/** One readable screen of an app. [window] is different for every window the phone opens. */
+class Screen(val app: String, val title: String, val root: ScreenNode, val window: Int) {
     /** How maps know this screen: its window title, or its first text when it has none. */
     val name: String? by lazy {
         title.trim().ifEmpty { null }

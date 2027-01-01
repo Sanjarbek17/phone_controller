@@ -18,8 +18,10 @@ class MapRunner(private val phone: Phone) {
     fun goTo(map: AppMap, screenName: String) {
         val target = map.screenNamed(screenName)
             ?: throw Failed("The map has no screen called \"$screenName\".")
+        val before = phone.screen()?.window
         if (!phone.openFresh(map.app)) throw Failed("Could not open ${map.app}.")
-        val start = waitFor(LAUNCH_MS) { it.app == map.app && it.name in map.screens }?.name
+        // The old page stays readable until the app reopens; only a new window is the fresh start.
+        val start = waitFor(LAUNCH_MS) { it.app == map.app && it.window != before && it.name in map.screens }?.name
             ?: throw Failed("The app opened on a screen that is not in the map: ${seen()}.")
         val path = map.path(start, target)
             ?: throw Failed("The map has no way from \"$start\" to \"$target\".")

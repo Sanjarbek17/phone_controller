@@ -43,10 +43,10 @@ class AppMapTest {
 
     // ── Recording ────────────────────────────────────────────────────────────
 
-    private fun screen(app: String, name: String, vararg rows: String, scrollable: Boolean = false) =
+    private fun screen(app: String, name: String, vararg rows: String, scrollable: Boolean = false, window: Int = 1) =
         Screen(app, name, ScreenNode(scrollable = scrollable, children = rows.map {
             ScreenNode(clickable = true, children = listOf(ScreenNode(text = it)))
-        }))
+        }), window)
 
     @Test
     fun recordsOnlyPressesThatOpenAnotherScreenOfTheSameApp() {
@@ -67,28 +67,33 @@ class AppMapTest {
     private class FakePhone(
         val pages: Map<String, List<List<String>>>,
         val links: Map<String, String>,
-        val make: (String, Array<String>, Boolean) -> Screen,
+        val make: (String, Array<String>, Boolean, Int) -> Screen,
     ) : Phone {
-        var at = "elsewhere"; var page = 0; val pressed = mutableListOf<String>()
+        var at = "elsewhere"; var page = 0; var window = 1; val pressed = mutableListOf<String>()
+        private var reopensIn = 0 // the real phone keeps showing the old page for a moment
         override fun screen(): Screen? {
             val rows = pages[at] ?: return null
-            return make(at, rows[page].toTypedArray(), rows.size > 1)
+            return make(at, rows[page].toTypedArray(), rows.size > 1, window)
         }
         override fun press(node: ScreenNode): Boolean {
             val label = node.children.first().text!!
-            pressed.add(label); at = links.getValue(label); page = 0
+            pressed.add(label); at = links.getValue(label); page = 0; window++
             return true
         }
         override fun scrollForward(node: ScreenNode): Boolean {
             if (page + 1 >= pages.getValue(at).size) return false
             page++; return true
         }
-        override fun openFresh(app: String): Boolean { at = "Home"; page = 0; return true }
-        override fun sleep(ms: Long) {}
+        override fun openFresh(app: String): Boolean { reopensIn = 3; return true }
+        override fun sleep(ms: Long) {
+            if (reopensIn > 0 && --reopensIn == 0) { at = "Home"; page = 0; window++ }
+        }
     }
 
     private fun phone(pages: Map<String, List<List<String>>>, links: Map<String, String>) =
-        FakePhone(pages, links) { name, rows, scroll -> screen("app", name, *rows, scrollable = scroll) }
+        FakePhone(pages, links) { name, rows, scroll, window ->
+            screen("app", name, *rows, scrollable = scroll, window = window)
+        }
 
     private val route = AppMap("app", listOf(step("Home", "Display", "Display"), step("Display", "Fonts", "Fonts")))
 
@@ -106,6 +111,16 @@ class AppMapTest {
         MapRunner(p).goTo(route, "fonts")
         assertEquals("Fonts", p.at)
         assertEquals(listOf("Display", "Fonts"), p.pressed)
+    }
+
+    @Test
+    fun startsOverWhenThePageIsAlreadyOpen() {
+        val p = phone(
+            mapOf("Home" to listOf(listOf("Display")), "Display" to listOf(listOf("Fonts")), "Fonts" to listOf(listOf())),
+            mapOf("Display" to "Display", "Fonts" to "Fonts"),
+        )
+        repeat(2) { MapRunner(p).goTo(route, "Fonts") }
+        assertEquals(listOf("Display", "Fonts", "Display", "Fonts"), p.pressed)
     }
 
     @Test
