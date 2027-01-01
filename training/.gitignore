@@ -1,0 +1,5 @@
+*.jsonl
+base/
+trained*/
+*.gguf
+__pycache__/

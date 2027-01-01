@@ -1,0 +1,419 @@
+# One app per "#" line. Then: page | what it is for | ways people ask for it, separated by ;
+# "HELD OUT" apps are never trained on. They are the exam for apps the AI has not seen.
+# "PRACTICE" apps are not trained on either. Use them to compare trainings, and keep the exam for the end.
+
+# Settings
+Connected devices | Bluetooth and other devices connected to the phone | what is my phone linked to right now; see the gadgets I have hooked up; is my watch still connected; list everything attached to this phone; check if the car is connected
+Bluetooth | Pair a new Bluetooth device such as headphones or a speaker | hook up my wireless earbuds; my new keyboard needs to be paired; link the phone to my car stereo; add a wireless mouse; get my airpods working; play sound through the soundbar; search for nearby bluetooth gadgets
+Apps & notifications | Installed apps, app permissions and notifications | I get too many alerts; remove an app I don't use; which programs do I have; give the camera permission to an app; mute alerts from games; uninstall something; an app keeps crashing, force stop it
+Display | Screen brightness, font size and other screen options | I can barely see anything outside in the sun; letters are too small to read; lower the brightness; the phone turns its screen off too fast; switch to dark mode; change the wallpaper; my screen is blinding me
+Night Light | Make the screen warmer and easier on the eyes at night | reduce blue light; the phone is too blue in the evening; I want an orange tint before sleep; turn on the blue light filter; protect my eyes before bed; make the colors softer when it is dark
+System | Languages, backup, software updates | is there a new android version; I want the phone in english; back up this phone; reset the phone; which android do I have; install the latest update; add a second keyboard language
+Date & time | Set the clock, date and time zone | my phone is one hour behind; I flew to another country and the hour is off; use the 24 hour format; today's date shows wrong; set the time by hand; it shows yesterday's date
+Battery | Battery level and power saving | my phone dies too quickly; how much charge is left; what is eating my power; turn on power saving; will it last until tonight; make the phone last longer
+Storage | Free space and what uses it | I have no room left; how many gigabytes are free; what takes up all my space; free up some space; the phone says memory full
+Sound & vibration | Volume, ringtone and vibration | I can't hear my phone ringing; choose another ringtone; make it vibrate; it is too loud; turn off the key click sounds; silent mode please
+Network & internet | Wi-Fi, mobile data, hotspot and SIM | I have no internet; join the office wifi; share my internet with the laptop; use less mobile data; turn on airplane mode; which network am I on
+Security | Screen lock, fingerprint and passwords | add my finger to unlock; change my pin; someone knows my password for the phone; lock the phone with a pattern; use my face to unlock it
+Location | GPS and which apps can see where you are | stop apps from tracking me; turn on gps; who can see where I am; the map can't find my position
+Accessibility | Help for seeing, hearing and touch | I have trouble seeing, read things out loud; magnify the screen; show captions for sounds; make the phone easier for my grandfather
+
+# Telegram
+Chats | All conversations | go back to my conversations; who wrote to me; open my messages; did anyone text me; show unread messages
+Contacts | People you know | find a friend's number; who do I have in here; see who is online; add my colleague
+Calls | Call history and new calls | who called me here; ring someone back; see my missed calls; start a voice call
+Saved messages | Notes and files you kept for yourself | where are the notes I sent myself; find the link I kept; my own bookmarks; open what I saved for later
+New group | Start a conversation with several people | make a chat for the family; put my team into one conversation; I want to talk with all my friends together
+New channel | Start a channel to broadcast posts | start my own news feed; I want to broadcast posts to followers; create a place to publish
+Privacy and security | Who can see you, blocked people and passcode | hide when I was last online; block somebody; who can see my phone number; set a passcode for this app; a stranger keeps writing to me
+Data and storage | Downloads and network usage | stop photos from downloading by themselves; clear the cache; this app uses too much data; save space on media
+Chat settings | Themes, text size and wallpaper of chats | change the background behind messages; bigger letters in conversations; make the bubbles green; use a dark theme here
+
+# YouTube
+Home | Recommended videos | take me to the start; show me something to watch; what is recommended today
+Shorts | Short vertical videos | show me the quick clips; I want tiny videos; those one minute videos
+Subscriptions | New videos from channels you follow | what did my channels post; new uploads from people I follow; latest from my favourite creators
+History | Videos you watched before | find the video I saw yesterday; what was I watching; go back to that clip from last week; clear what I watched
+Watch later | Videos you saved to see later | videos I put aside; the ones I wanted to see when I have time; my queue for the weekend
+Downloads | Videos saved for offline | watch without internet; videos for the plane; what did I save offline
+Playlists | Your collections of videos | my collections; open my cooking list; the lists I made
+Your videos | Videos you uploaded | what have I uploaded; see my own channel; how are my uploads doing
+
+# Gallery
+Photos | All pictures by date | show my pictures; the photo from this morning; see what I shot today; look through my pics
+Albums | Pictures in folders | my picture folders; open the holiday folder; where are the screenshots; group my photos
+Favorites | Pictures you marked with a heart | the ones I liked best; my best shots; pictures with a heart
+Trash | Deleted pictures | I removed a picture by mistake; get back a deleted photo; empty the bin; restore what I threw away
+Search | Find pictures by person, place or thing | find the photo with my dog; pictures from Samarkand; look for the receipt I photographed
+Create | Make a collage, movie or animation | put four photos into one; make a movie from my trip; join pictures together
+Sharing | Shared albums | pictures my sister shared with me; share the wedding album; albums I have with others
+
+# Bank
+Cards | Your bank cards | show my visa; freeze my card; I lost my card; see my card number; order another card
+Transfers | Send money to someone | I owe my friend some money; pay back my brother; move money to another account; send 50 to Ali
+Payments | Pay bills and services | pay for electricity; the gas bill came; top up my phone; pay the internet provider
+History | Past operations | what did I spend yesterday; where did my money go; show my last purchases; did my salary arrive
+Loans | Credits and repayment | how much do I still owe the bank; I want to borrow money; when is my next loan payment
+Savings | Deposits and interest | put money aside; how much interest did I earn; open a deposit; save for a car
+Exchange rates | Currency prices | how much is a dollar today; is the euro going up; convert currency prices
+Branches and ATMs | Bank offices and cash machines nearby | where can I take out cash; nearest cash machine; is the office open now
+Support | Contact the bank | talk to someone from the bank; I have a problem with a payment; chat with an operator
+
+# Taxi
+Order a ride | Call a car | I need a car now; take me home; get me to the airport; pick me up; I'm late for work, get me a cab
+My trips | Past rides | where did I go last friday; I need the receipt of a ride; my old rides; I left my bag in the car yesterday
+Payment methods | Cards and cash for rides | pay by cash next time; add a card for rides; change how I pay the driver
+Saved places | Home, work and other addresses | change my home address; add my gym; remember this address; set where I work
+Promo codes | Discounts | I have a coupon; get a cheaper ride; enter a discount code; any free rides
+Become a driver | Earn by driving | I want to earn with my car; work for you; how do I start driving
+Safety | Emergency help and trip sharing | I don't feel safe; share my route with my wife; emergency help; tell someone where I am going
+
+# Email
+Inbox | New messages | any new mail; check my mail; did the boss reply; read my letters
+Sent | Messages you sent | did my letter go out; what did I write to the client; mails I sent last week
+Drafts | Unfinished messages | finish the letter I started; the mail I didn't send yet; my unfinished letters
+Spam | Junk messages | a letter never came, maybe it is junk; look in the junk folder; filtered advertising
+Compose | Write a new message | write to the bank; new letter please; I need to email my teacher; send somebody a mail
+Starred | Important messages | mails I marked; the important ones; letters with a star
+Signature | Text added under every message | change the text under my mails; put my job title at the bottom; my name should appear under each letter
+Accounts | Mailboxes in this app | add my work mailbox; switch to my other address; log out of this mail
+
+# Calendar
+Today | What is planned for today | what do I have now; am I busy this afternoon; my plan for the day
+Week | Plan for this week | how does my week look; what is on thursday; am I free in the next days
+Month | The whole month | show all of march; the big overview; which weekend is free
+New event | Add something to the calendar | I have a dentist visit on monday; put the meeting in; remember the birthday party; book time for the gym
+Reminders | Things you should not forget | remind me to buy milk; what did I have to remember; don't let me forget the pills
+Birthdays | Birthdays of people you know | whose birthday is next; when was my mother born; who gets a present this month
+Holidays | Public holidays | when is the next day off; is friday a holiday; national days
+
+# Contacts app
+Phone book | Everyone you saved | find Dilshod; look up a number; who is saved here; my people
+Add contact | Save a new person | save this number; I met someone new, keep the number; store the plumber's phone
+Favourites | People you call most | my closest people; quick list of family; the ones I call every day
+Blocked numbers | Callers you don't want | stop this person from calling; a company keeps calling me; unblock my cousin
+Merge duplicates | Fix people saved twice | the same person is here two times; clean up doubles; I have copies of everyone
+Import and export | Move contacts between phones | copy my numbers to a new phone; save all numbers to a file; bring numbers from the sim
+
+# Camera
+Photo | Take a normal picture | take a picture; snap this; I want to shoot the sunset
+Video | Record a video | film this; record my daughter singing; start filming
+Portrait | Picture with a blurred background | blur what is behind me; a nice shot of her face; professional looking headshot
+Night | Pictures in the dark | it is too dark for a photo; shoot the stars; take a shot with little light
+Panorama | Very wide pictures | get the whole mountain in; a very wide shot; capture everything around me
+Slow motion | Slowed down video | film the jump slowly; slow down the water drops; replay it in slow speed
+Scanner | Scan documents and codes | copy this paper; read the qr code; turn this document into a pdf
+Timer | Take the picture after some seconds | I want to be in the picture too; wait ten seconds before the shot; delay the shutter
+
+# Maps
+Explore | Look around the map | show me where I am; look around here; what is near me
+Directions | Route from one place to another | how do I get to the station; fastest way home; walk to the museum; is there traffic on the way to work
+Saved | Places you kept | places I wanted to visit; my list of restaurants; where is that spot I kept
+Offline maps | Maps without internet | I will have no signal in the mountains; download the city; use the map without data
+Public transport | Buses, trains and metro | when is the next bus; which metro line do I need; train times
+Location sharing | Let others see where you are | let my wife follow where I am; where is my son now; stop showing my position
+Timeline | Places you have been | where was I on monday; which cities have I visited; my old routes
+
+# Music
+Library | Songs and albums you keep | my songs; everything I have; albums I own
+Discover | New music for you | I am bored of my songs; find something new; what should I listen to
+Liked songs | Songs you marked | the tracks I love; songs with a heart; play what I liked
+Podcasts | Talk shows | I want to listen to people talking; new episode of the history show; something to learn from while driving
+Lyrics | Words of the song | what is he singing; I want to sing along; show the words
+Equalizer | Bass, treble and sound | more bass; the sound is flat; make voices clearer
+Sleep timer | Stop music after a while | stop playing when I fall asleep; turn off in half an hour; music until I sleep
+
+# Shop
+Catalogue | All products by category | what do you sell; look for shoes; I want to buy a fridge; browse the goods
+Cart | Things you are about to buy | what am I buying; pay for what I picked; remove one item before paying; go to checkout
+Orders | Things you bought | where is my package; has my parcel been shipped; what did I buy last month; cancel my purchase
+Wish list | Things you want later | keep this for later; stuff I want for my birthday; the items I marked
+Returns | Send something back | the shirt doesn't fit; I want my money back; it arrived broken; exchange for a bigger size
+Addresses | Where things are delivered | I moved to a new flat; deliver to my office; change where the parcel goes
+Reviews | What you wrote about products | rate what I bought; write that the product was bad; my stars and comments
+Coupons | Discounts | anything on sale for me; use my voucher; get it cheaper
+
+# Weather
+Now | Current weather | do I need a jacket; is it raining outside; how hot is it
+Hourly | Weather hour by hour | will it rain this evening; when does the rain stop; temperature at noon
+Next 10 days | Forecast for the coming days | is the weekend going to be sunny; should we plan the picnic for saturday; how will next week be
+Radar | Map of rain and clouds | where are the clouds moving; see the storm on a map; is the storm coming to us
+Air quality | How clean the air is | is the air dirty; can I run outside with asthma; smog level
+Cities | Places you follow | add Tashkent; how is it in London; switch to another town
+Warnings | Dangerous weather | is there a storm alert; any danger from the wind; tell me about floods
+
+# Notes
+All notes | Everything you wrote | show what I wrote down; open my notes; find the wifi code I noted
+New note | Write something down | write this down; I have an idea; jot down a phone number
+Checklists | Lists to tick off | my shopping list; what do I still need to buy; tick off the milk
+Voice notes | Recorded speech | record my thoughts; I don't want to type, let me speak; listen to what I recorded
+Archive | Notes put away | old notes I hid; put this away but keep it; notes from last year
+Labels | Groups for notes | sort my notes by topic; only work notes; make a group for recipes
+
+# Health
+Steps | How much you walked | did I walk enough; how far did I go today; my activity today
+Sleep | How you slept | did I rest well; how many hours was I in bed; why am I so tired
+Heart rate | Your pulse | my heart is beating fast; measure my pulse; beats per minute
+Weight | Body weight over time | am I getting fatter; I lost two kilos, write it; my kilos this month
+Water | How much you drink | I drank a glass; did I drink enough; remind me to stay hydrated
+Medicines | Pills and when to take them | did I take my pill; add my new tablets; when is my next dose
+Workouts | Exercise | start a run; log my gym session; I went swimming
+Doctor visits | Appointments and results | my blood test results; when do I see the doctor; book the dentist
+
+# Files
+Recent | Files used lately | the document I just opened; what did I download a minute ago; last files
+Downloads | Files from the internet | where did that pdf go; the file I got from the website; things I downloaded
+Documents | Text files, tables and PDFs | open my contract; find my cv; the excel table for work
+SD card | Files on the memory card | what is on the card; files on the external memory; open the memory card
+Clean up | Remove files you don't need | delete junk; my phone is full of rubbish; get rid of big old files
+Nearby share | Send files to a phone close to you | give this file to the person next to me; send it without internet; receive a file from my friend
+Cloud | Files kept online | my files on the internet; upload this online; files from my computer
+
+# Browser
+Tabs | Open pages | too many pages open; switch to the other page; close everything I opened
+Bookmarks | Pages you saved | my favourite sites; the page I saved; keep this site
+History | Pages you visited | the site I looked at yesterday; delete where I have been; find that article again
+Downloads | Files you saved from sites | is the file finished; open what I got from the site; where did it save
+Private window | Browse without keeping history | I don't want this to be remembered; look for a gift secretly; surf without traces
+Passwords | Logins kept for sites | I forgot my login for the site; show my saved logins; stop saving my password
+Site permissions | What sites may use | stop sites from sending alerts; this site uses my microphone; block popups
+
+# School
+Timetable | Lessons of the day | which lesson is next; when do I finish today; what do we have on tuesday
+Homework | Tasks for home | what do I have to do for tomorrow; did the maths teacher give us anything; hand in my essay
+Grades | Marks you got | how did I do in the test; my average; did I pass
+Messages | Talk with teachers | write to my teacher; did the teacher answer; tell school I am ill
+Attendance | Days present and absent | how many days did I miss; was my son at school; late arrivals
+Exams | Test dates | when is the next test; what do I have to study for; final exam date
+Library | School books | borrow a book; when must I give the book back; read the textbook online
+
+# Travel
+Flights | Plane tickets | fly to Istanbul; cheapest plane in june; find me a flight
+Hotels | Places to sleep | I need a room for two nights; somewhere to sleep in Bukhara; cheap place near the beach
+Trains | Train tickets | go by rail; the fast train to Samarkand; a seat on the night train
+My bookings | What you already booked | when do I leave; show my ticket; cancel my room; my reservation number
+Check-in | Choose a seat and get the boarding pass | I want to sit by the window; get my boarding pass; I am flying tomorrow, register me
+Baggage | Rules for bags | how many kilos can I bring; can I take a knife on board; add a suitcase
+Visa | Entry rules for countries | do I need papers to enter Turkey; can I enter with my passport; documents for the border
+
+# PRACTICE Smart home
+Lights | Lamps in the house | it is dark in the kitchen; switch off the lamps; dim the bedroom
+Heating | Temperature at home | I'm cold at home; make the house warmer; twenty two degrees please
+Cameras | See your home | who is at the door; check on the dog; look at the yard
+Door lock | Lock and unlock the door | did I lock the house; let the guest in; lock up
+Scenes | Several things at once | movie mode; good night routine; everything off when I leave
+Energy | Electricity used at home | why is my power bill so high; what uses the most power; consumption this month
+Add device | Connect a new thing | I bought a new lamp; set up the new socket; my vacuum isn't in here yet
+
+# PRACTICE Fitness club
+Classes | Group training | when is yoga; sign up for boxing; what trainings are there tonight
+Trainers | Personal coaches | I want a coach; who can teach me to lift; book a session with Jasur
+Membership | Your subscription | when does my pass end; extend for three months; pause my subscription
+Club card | Code to enter the gym | let me in; show the code at the entrance; my entry pass
+Progress | Your results | am I getting stronger; my measurements; compare with last month
+
+# Language course
+Lessons | Learn step by step | continue learning; next lesson; teach me something
+Words | Vocabulary practice | repeat yesterday's words; I keep forgetting words; flash cards
+Speaking | Practise talking | help my accent; I want to talk out loud; check how I pronounce it
+Grammar | Rules of the language | explain the past tense; I don't get articles; rules for plural
+Level test | Find out your level | how good am I; am I b1 already; test what I know
+Streak | Days in a row | how many days have I kept going; did I lose my streak; my daily record
+Leaderboard | Compare with others | am I better than my friends; who is first this week; my place among others
+
+# News
+Top stories | Most important news | what happened in the world; big news; anything important today
+Local | News from your city | what is going on in my town; why is the street closed; news from around here
+Sport | Matches and results | who won last night; football score; when does our team play
+Business | Money and companies | what do stocks do; economy news; which company was sold
+Saved articles | Things to read later | the text I kept to read; my reading list; finish the article from yesterday
+Topics | Choose what you follow | show me less politics; I like science, more of that; pick my interests
+Text size | Bigger or smaller letters | I can't read these small letters; make the articles easier to read; larger print
+
+# Parking
+Find a spot | Free places to leave the car | where can I leave my car; is there a free place near the market; park close to the office
+Active parking | The car that is parked now | how long have I been standing here; add another hour; end it, I'm leaving
+Fines | Penalties to pay | I got a ticket from the police; do I owe anything for bad parking; pay the penalty
+My cars | Cars you use | I bought a new car; change the plate number; remove the old car
+Garages | Covered parking | keep the car out of the rain; underground places; somewhere with a roof
+
+# Car
+Fuel | How much petrol is left | is the tank full; do I need petrol; how far can I still drive
+Tyres | Air pressure | one wheel looks flat; check the air in the wheels; do I need to pump them
+Service | Repairs and maintenance | when is the oil change; something is knocking under the hood; book the workshop
+Climate | Heating and cooling in the car | warm up the car; it is boiling in here; turn on the seat heating
+Doors | Lock and unlock | did I close the car; open the boot; lock it from here
+Journeys | Where the car has been | where did my son drive; kilometres this month; who used it yesterday
+Insurance | Policy for the car | my policy runs out; I had an accident; show the papers for the car
+
+# Cinema
+Now showing | Films running today | what can I watch tonight on the big screen; any good comedy; films for kids
+Coming soon | Films that are not out yet | when does the new batman come out; what is next month; trailers
+Tickets | Tickets you bought | show the code at the door; what row am I in; I can't come, give my money back
+Halls | Cinemas near you | which one is closest; the one with the giant screen; where is it
+Snacks | Food at the cinema | popcorn please; big cola and nachos; something sweet before the film
+Bonus points | Rewards for visits | how many points have I got; get a free film; spend my points
+
+# Books
+Reading now | The book you are in | carry on where I stopped; next chapter; which page was I on
+Bookshop | Buy books | buy the new one by King; something about history; cheapest novels
+Audiobooks | Listen to books | read it to me; I want to hear a story in the car; a book with a nice voice
+Highlights | Lines you marked | the quote I liked; what did I underline; show the yellow lines
+Collections | Books in groups | my science fiction; put these books together; books for the kids
+Reading goal | How much you read | did I read enough this year; twenty pages a day; books finished
+
+# Recipes
+Ideas | Dishes to cook | what should I cook; something quick with chicken; dinner from eggs and rice
+My cookbook | Recipes you kept | grandma's soup; the cake I made last time; the dishes I like to make
+Meal plan | What to cook each day | plan food for the week; what are we cooking on wednesday; lunches for school
+Shopping list | Ingredients to buy | what do I have to get from the market; add flour; am I missing anything for the cake
+Conversions | Grams, cups and spoons | how many grams in a cup; turn spoons into millilitres; what is 350 fahrenheit
+Techniques | How to do things in the kitchen | how do I cut an onion; what does simmer mean; show me how to fold dough
+
+# Jobs
+Vacancies | Open positions | I am looking for work; any jobs for drivers; part time work near me
+Applications | Jobs you applied for | did they answer me; where did I send my cv; what happened with the office job
+Resume | Your experience | add my last job; update my skills; change my photo for employers
+Interviews | Meetings with employers | when do they want to see me; move the meeting with the company; what should I prepare
+Salaries | What people earn | how much do nurses make; am I paid fairly; average pay in the city
+Companies | Employers | is this firm good to work for; who is hiring the most; what do workers say about them
+
+# Homes
+Rent | Flats to rent | a two room flat for a year; I need somewhere to live; rooms for students
+Buy | Homes for sale | a house with a garden; what does a flat cost in the centre; new buildings
+Viewings | Visits you arranged | when do I see the flat; I can't come to look at it; visit it on sunday
+Mortgage | Loan for a home | can I afford this house; monthly payment for thirty years; how much must I have first
+My listing | The home you offer | I want to sell my house; change the price of my flat; who is interested in my place
+Neighbourhoods | Parts of the city | is it a quiet area; are there schools close; which district is safe
+
+# Pharmacy
+Search medicine | Find a medicine | something for a headache; do you have aspirin; the syrup for the baby
+Prescriptions | Papers from the doctor | the doctor wrote me a paper; renew my pills; send the paper from the clinic
+Pharmacies near me | Shops and opening hours | what is open at night; closest place for pills; do they have parking
+Ask a pharmacist | Advice | can I take these two together; is it safe when pregnant; I need advice about the dose
+Skin care | Creams | my hands are dry; sun cream for kids; something against spots
+
+# Government services
+Passport | Passports and ID cards | my passport runs out; I lost my id; get a document for my newborn
+Taxes | Money for the state | do I owe the state anything; declare my income; get tax back
+Certificates | Official papers | proof that I live here; marriage paper; paper that I have no criminal record
+Appointments | Visit an office | I need to come to the office; move my visit; skip the line
+Complaints | Report a problem | the road has a hole; the street lamp is broken; nobody collects the rubbish
+Benefits | Help from the state | money for children; I lost my job, is there help; pension amount
+Voting | Elections | where do I vote; am I on the list; who can I choose
+
+# Post office
+Track parcel | Where a package is | where is the box from china; has it arrived; when will the courier bring it
+Send parcel | Post something | ship a gift to my sister; how much does it cost to send two kilos; post a letter abroad
+Offices | Post offices near you | where can I pick it up; until when are you open; the nearest branch
+Courier | Pickup from home | come and take the box from me; I can't carry it, collect it; someone should fetch my package
+Customs | Parcels from abroad | do I have to pay for goods from abroad; my package is stuck at the border; import limit
+
+# Kids
+Cartoons | Videos for children | put something on for my daughter; the one with the pig; funny animals
+Games | Play and learn | my son wants to play; puzzles; counting for a five year old
+Fairy tales | Stories | tell her a story before bed; the three bears; a story about a dragon
+Drawing | Colouring pictures | he wants to paint; colour a dinosaur; empty page and crayons
+Parents | Limits and control | only one hour a day; what did my child watch; set a code so he can't buy
+Songs | Children's music | the alphabet one; something to dance to; a lullaby
+
+# Pets
+My pets | Profiles of animals | add my new puppy; how old is the cat; change the photo of Rex
+Vet | Animal doctor | the dog is limping; my cat doesn't eat; find an animal doctor
+Vaccines | Shots for animals | which shots are next; was he vaccinated against rabies; papers for the border for my dog
+Food | What to feed | how much should the puppy eat; can dogs eat grapes; buy dry food
+Walks | Time outside | how long did we go out; start going out with the dog; best park for dogs
+Lost and found | Missing animals | my cat ran away; I found a dog on the street; put up a notice
+
+# Garden
+My plants | Plants you own | add the new rose; what grows on my balcony; when did I plant the tomatoes
+Watering | When to give water | which ones are thirsty; I watered everything; who needs water today
+What is this | Recognise a plant | what is this flower called; can I eat this mushroom; is it a weed
+Problems | Sick plants | the leaves turn yellow; there are bugs on my roses; why is it dying
+Seasons | What to do each month | what can I plant in april; when to cut the trees; prepare the soil for winter
+
+# Football club
+Fixtures | When the team plays | who is next; is there a match on sunday; away games this month
+Results | Past matches | did we win; how did it end yesterday; all scores of the season
+Table | Position in the league | are we first; how many points behind; will we go down
+Squad | Players | who is injured; how old is the goalkeeper; number ten
+Season pass | Entry to all home games | extend my seat for next year; give my seat to a friend; the code for the stadium
+Fan shop | Shirts and scarves | I want the new shirt; a scarf for my son; size large with my name
+
+# Radio
+Live | Stations on air | put on some station; what is on the air; 101.2 please
+Programmes | Shows and their times | when is the morning show; missed the interview; shows about cars
+Recordings | Shows you recorded | the show I taped; play what was recorded on monday; delete the old tapes
+Call the studio | Talk to the host | I want to say hello on air; ask for a song; take part in the quiz
+
+# Translator
+Text | Translate what you type | how do you say thank you in german; what does this sentence say; put it into russian
+Camera translation | Translate what you photograph | read this menu for me; what is on that sign; point at the label
+Conversation | Two people talking | help me talk with this man; speak for both of us; interpret at the doctor
+Phrasebook | Useful sentences | sentences for the hotel; asking for directions abroad; what to say at the airport
+Saved translations | What you translated before | the word I looked up yesterday; my marked words; show the earlier ones
+
+# Calculator
+Basic | Add and multiply | add these numbers; seventeen times four; split the bill by three
+Scientific | Advanced functions | sine of thirty; square root; powers and logs
+Units | Convert measurements | miles to kilometres; how many pounds is ten kilos; inches
+Loan | Monthly payments | what do I pay each month for ten thousand; interest over five years; paying it back sooner
+Tip and share | Divide a restaurant bill | ten percent for the waiter; we are four people; who pays what
+
+# Passwords
+Vault | All logins | the login for netflix; I can't remember my password; find the code for the bank site
+Generator | Make a strong password | give me a hard one; something nobody can guess; twenty characters
+Weak passwords | Logins to fix | which ones are bad; was I hacked; the same password everywhere
+Secure notes | Secret texts | keep my alarm code; hide a text; store the pin of the safe
+Family | Share with relatives | my wife needs the wifi password; give my son access; remove someone from sharing
+
+# Recorder
+Record | Start recording sound | tape this meeting; start, he is talking; capture this sound
+Recordings | Everything recorded | play yesterday's lecture; the interview from may; where are my tapes
+Transcripts | Speech turned into text | I want to read what was said; write the lecture out; find the word budget in the meeting
+Trim | Cut the recording | the start is only noise; keep the middle; make it shorter
+Quality | Sound settings | the voice is not clear; smaller files; record in stereo
+
+# Printer
+Print | Print a file | I need this on paper; two copies; put the photo on paper
+Ink | Colours left | the page comes out pale; is the black empty; order new colour
+Queue | Jobs waiting | why is nothing coming out; cancel the big document; what is before mine
+Paper | Size and type | photo paper; it is a4, not letter; print on both sides
+Repair | Fix problems | the paper is stuck; stripes on every page; it makes a strange noise
+
+# Events
+Near me | Concerts and festivals around | what can we do this weekend; any concerts; something fun for the family
+My tickets | Tickets you have | show my entry; where do I sit; send one to Anna
+Invitations | Events you are invited to | am I coming to the wedding; who asked me to a party; say yes to Timur
+Host | Create your own event | I am throwing a party; invite people for my birthday; how many are coming to mine
+Following | Artists you like | tell me when the band is in town; stop news about this singer; which singers do I have
+
+# Meditation
+Breathing | Breathing exercises | I am stressed; calm me down; breathe with me
+Sessions | Guided practice | guide me for ten minutes; something for the morning; teach me to sit quietly
+Sounds | Rain, sea and forest | I want to hear the sea; noise for concentrating; birds
+Mood | How you feel | I feel sad today; note that I am happy; how was I last month
+Courses | Longer programmes | learn to worry less in a month; day three; a programme against anger
+
+# Wallet
+Passes | Boarding passes and tickets | the thing for the plane; ticket for the train gate; show the code for the concert
+Loyalty cards | Shop cards | the card for the supermarket; I have a store card; collect points at the till
+Contactless pay | Pay with the phone | pay here with my phone; which card do I tap with; it doesn't work at the till
+Keys | Digital keys | open the hotel room; key for the office; give my brother the car key
+Documents | ID and licence | show my driving licence; proof of my age; student card
+
+# HELD OUT Clock
+Alarm | Wake you up at a set time | wake me at seven; I must get up early tomorrow; stop waking me on sundays; I overslept again
+World clock | Time in other cities | what time is it in Tokyo; is it night in New York; can I call my aunt in Canada now
+Stopwatch | Measure how long something takes | time my run; how long can I hold my breath; measure a lap
+Countdown | Count down and ring | boil the eggs for eight minutes; tell me when twenty minutes are over; pasta needs ten minutes
+Bedtime | Regular sleep hours | I want to go to sleep at the same hour every day; help me get eight hours; plan my nights
+
+# HELD OUT Food delivery
+Restaurants | Places that deliver | I'm hungry; who brings pizza; order some plov; what can I eat tonight
+Basket | Meals you picked | take the salad out of my order; I'm done choosing, let me pay; add one more cola to what I have
+Track order | Where the courier is | where is my food; the courier is late; how long until dinner gets here
+Past orders | Meals you ordered before | get the same as last time; what did we eat on friday; find that burger place from last week
+Diet | Allergies and what you don't eat | I can't eat nuts; I don't eat meat; no gluten please
+Courier tips | Give extra money to the courier | the guy was very kind, give him something; thank the driver with money
+Help | Problems with an order | my soup was cold; they forgot the fries; the wrong meal came
