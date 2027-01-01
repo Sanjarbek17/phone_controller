@@ -5,7 +5,6 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.util.Log
 import android.content.Intent
-import android.provider.Settings
 import android.os.Handler
 import android.os.Looper
 import org.java_websocket.client.WebSocketClient
@@ -20,25 +19,19 @@ import android.accessibilityservice.GestureDescription
 
 class HelperAccessibilityService : AccessibilityService() {
 
-    private enum class AutoState {
-        IDLE,
-        LOOKING_FOR_APP_IN_LIST,
-        LOOKING_FOR_SWITCH_OFF,
-        CONFIRM_OFF,
-        LOOKING_FOR_SWITCH_ON,
-        CONFIRM_ON
-    }
-
-    private var currentState = AutoState.IDLE
     private var webSocketClient: WebSocketClient? = null
+    private var guard: HandsfreeGuard? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         Log.d(TAG, "Helper Accessibility Service Connected")
         connectWebSocket()
+        guard?.stop()
+        guard = HandsfreeGuard(this).also { it.start() }
     }
 
     override fun onDestroy() {
+        guard?.stop()
         try {
             webSocketClient?.close()
         } catch(e: Exception) {}
@@ -332,18 +325,6 @@ class HelperAccessibilityService : AccessibilityService() {
                 }
             }
         }
-
-        // 2. Handle Accessibility settings page automation
-        if (currentState != AutoState.IDLE && packageName.contains("settings", ignoreCase = true)) {
-            val rootNode = rootInActiveWindow
-            if (rootNode != null) {
-                try {
-                    runToggleStateAutomation(rootNode)
-                } finally {
-                    rootNode.recycle()
-                }
-            }
-        }
     }
 
     private fun autoClickInstallOrOpen(node: AccessibilityNodeInfo) {
@@ -373,14 +354,6 @@ class HelperAccessibilityService : AccessibilityService() {
             if (isTargetButton) {
                 Log.d(TAG, "Auto-clicking installer button: text=$text, id=$resourceId")
                 node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-
-                // If update completed (Open/Done is clicked), trigger the accessibility toggle state machine
-                if (text == "open" || text == "done") {
-                    Log.d(TAG, "Installation finished. Scheduling accessibility toggle in 3 seconds.")
-                    Handler(Looper.getMainLooper()).postDelayed({
-                        startToggleSequence()
-                    }, 3000)
-                }
                 return
             }
         }
@@ -389,223 +362,6 @@ class HelperAccessibilityService : AccessibilityService() {
             val child = node.getChild(i) ?: continue
             autoClickInstallOrOpen(child)
             child.recycle()
-        }
-    }
-
-    private fun startToggleSequence() {
-        Log.d(TAG, "Starting Accessibility Toggle Sequence for controller_phone")
-        currentState = AutoState.LOOKING_FOR_APP_IN_LIST
-        val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        startActivity(intent)
-    }
-
-    private fun runToggleStateAutomation(node: AccessibilityNodeInfo) {
-        when (currentState) {
-            AutoState.LOOKING_FOR_APP_IN_LIST -> {
-                // Look for "Phone Controller", "downloaded apps", or "installed services"
-                if (findAndClickText(node, "Phone Controller")) {
-                    Log.d(TAG, "Found and clicked Phone Controller")
-                    currentState = AutoState.LOOKING_FOR_SWITCH_OFF
-                    return
-                }
-                if (findAndClickText(node, "downloaded apps") || 
-                    findAndClickText(node, "installed services") || 
-                    findAndClickText(node, "downloaded services")) {
-                    Log.d(TAG, "Found and clicked downloaded apps/installed services subcategory")
-                    return
-                }
-            }
-            AutoState.LOOKING_FOR_SWITCH_OFF -> {
-                val switchNode = findSwitchNode(node)
-                val isChecked = switchNode?.isChecked ?: true
-                switchNode?.recycle()
-                
-                if (isChecked) {
-                    Log.d(TAG, "Switch is ON, clicking to turn OFF")
-                    if (findAndClickSwitch(node)) {
-                        currentState = AutoState.CONFIRM_OFF
-                    }
-                } else {
-                    Log.d(TAG, "Switch is already OFF, clicking to turn ON")
-                    if (findAndClickSwitch(node)) {
-                        currentState = AutoState.CONFIRM_ON
-                    }
-                }
-            }
-            AutoState.CONFIRM_OFF -> {
-                val switchNode = findSwitchNode(node)
-                val isChecked = switchNode?.isChecked ?: true
-                switchNode?.recycle()
-                
-                if (!isChecked) {
-                    Log.d(TAG, "Confirm stop completed (switch is OFF). Transitioning to LOOKING_FOR_SWITCH_ON.")
-                    currentState = AutoState.LOOKING_FOR_SWITCH_ON
-                    if (findAndClickSwitch(node)) {
-                        currentState = AutoState.CONFIRM_ON
-                    }
-                    return
-                }
-                
-                if (clickDialogButton(node, listOf("stop", "ok", "turn off", "deactivate"))) {
-                    Log.d(TAG, "Clicked confirm stop button")
-                    currentState = AutoState.LOOKING_FOR_SWITCH_ON
-                }
-            }
-            AutoState.LOOKING_FOR_SWITCH_ON -> {
-                val switchNode = findSwitchNode(node)
-                val isChecked = switchNode?.isChecked ?: false
-                switchNode?.recycle()
-                
-                if (!isChecked) {
-                    Log.d(TAG, "Switch is OFF, clicking to turn ON")
-                    if (findAndClickSwitch(node)) {
-                        currentState = AutoState.CONFIRM_ON
-                    }
-                } else {
-                    Log.d(TAG, "Switch is already ON, toggling complete!")
-                    currentState = AutoState.IDLE
-                    Handler(Looper.getMainLooper()).postDelayed({
-                        launchControllerPhone()
-                    }, 1000)
-                }
-            }
-            AutoState.CONFIRM_ON -> {
-                val switchNode = findSwitchNode(node)
-                val isChecked = switchNode?.isChecked ?: false
-                switchNode?.recycle()
-                
-                if (isChecked) {
-                    Log.d(TAG, "Confirm start completed (switch is ON). Finishing.")
-                    currentState = AutoState.IDLE
-                    Handler(Looper.getMainLooper()).postDelayed({
-                        launchControllerPhone()
-                    }, 1000)
-                    return
-                }
-                
-                if (clickDialogButton(node, listOf("allow", "ok", "turn on", "activate", "start"))) {
-                    Log.d(TAG, "Clicked confirm allow button")
-                    currentState = AutoState.IDLE
-                    Handler(Looper.getMainLooper()).postDelayed({
-                        launchControllerPhone()
-                    }, 1000)
-                }
-            }
-            else -> {}
-        }
-    }
-
-    private fun findAndClickText(node: AccessibilityNodeInfo, target: String): Boolean {
-        val text = node.text?.toString()?.lowercase()?.trim() ?: ""
-        if (text == target.lowercase() || text.contains(target.lowercase())) {
-            var clickable = node
-            while (clickable != null && !clickable.isClickable) {
-                val parent = clickable.parent
-                if (parent == null) break
-                clickable = parent
-            }
-            if (clickable?.isClickable == true) {
-                return clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-            }
-        }
-        for (i in 0 until node.childCount) {
-            val child = node.getChild(i) ?: continue
-            val clicked = findAndClickText(child, target)
-            child.recycle()
-            if (clicked) return true
-        }
-        return false
-    }
-
-    private fun findSwitchNode(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
-        val className = node.className?.toString() ?: ""
-        if (className.contains("Switch", ignoreCase = true) || 
-            className.contains("ToggleButton", ignoreCase = true) ||
-            className.contains("CheckBox", ignoreCase = true)) {
-            return AccessibilityNodeInfo.obtain(node)
-        }
-        for (i in 0 until node.childCount) {
-            val child = node.getChild(i) ?: continue
-            val res = findSwitchNode(child)
-            child.recycle()
-            if (res != null) return res
-        }
-        return null
-    }
-
-    private fun findAndClickSwitch(node: AccessibilityNodeInfo): Boolean {
-        val className = node.className?.toString() ?: ""
-        val text = node.text?.toString()?.lowercase()?.trim() ?: ""
-        
-        val isSwitch = className.contains("Switch", ignoreCase = true) || 
-                className.contains("CompoundButton", ignoreCase = true) ||
-                className.contains("ToggleButton", ignoreCase = true) ||
-                className.contains("CheckBox", ignoreCase = true)
-                
-        val isUseText = text.contains("use ") || text.contains("phone controller") || text.contains("service")
-        
-        if ((isSwitch || isUseText) && node.isEnabled) {
-            // Find clickable target: either the node itself or its clickable parent
-            var target: AccessibilityNodeInfo? = node
-            while (target != null && !target.isClickable) {
-                target = target.parent
-            }
-            if (target != null && target.isClickable) {
-                Log.d(TAG, "Clicking target for switch/text: text=$text, class=$className")
-                val success = target.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-                if (target != node) target.recycle()
-                if (success) return true
-            }
-            
-            // Fallback: Click directly
-            if (node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
-                Log.d(TAG, "Clicked node directly: text=$text, class=$className")
-                return true
-            }
-        }
-        
-        for (i in 0 until node.childCount) {
-            val child = node.getChild(i) ?: continue
-            val clicked = findAndClickSwitch(child)
-            child.recycle()
-            if (clicked) return true
-        }
-        return false
-    }
-
-    private fun clickDialogButton(node: AccessibilityNodeInfo, targets: List<String>): Boolean {
-        val text = node.text?.toString()?.lowercase()?.trim() ?: ""
-        val resourceId = node.viewIdResourceName ?: ""
-
-        if (node.isClickable) {
-            val isTarget = targets.any { text == it || text.contains(it) } || resourceId.endsWith("button1")
-            if (isTarget) {
-                return node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-            }
-        }
-        for (i in 0 until node.childCount) {
-            val child = node.getChild(i) ?: continue
-            val clicked = clickDialogButton(child, targets)
-            child.recycle()
-            if (clicked) return true
-        }
-        return false
-    }
-
-    private fun launchControllerPhone() {
-        try {
-            val launchIntent = packageManager.getLaunchIntentForPackage("com.example.controller_phone")
-            if (launchIntent != null) {
-                Log.d(TAG, "Launching controller_phone application...")
-                launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                startActivity(launchIntent)
-            } else {
-                Log.w(TAG, "Could not find launch intent for com.example.controller_phone. Going home instead.")
-                performGlobalAction(GLOBAL_ACTION_HOME)
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to launch controller_phone: ${e.message}")
-            performGlobalAction(GLOBAL_ACTION_HOME)
         }
     }
 
