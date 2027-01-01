@@ -3,3 +3,5 @@ base/
 trained*/
 *.gguf
 __pycache__/
+minilm/
+matcher/

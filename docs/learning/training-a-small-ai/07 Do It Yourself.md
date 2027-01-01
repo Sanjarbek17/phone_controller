@@ -49,4 +49,4 @@ ssh satira 'cd ~/dev/handsfree-training && .venv/bin/python llama.cpp/convert_hf
 > - Satira also runs the theatre cameras and some bots. `train.py` limits itself to half of the graphics card (`training/train.py:77`). Don't raise that.
 > - Look at the practice score while you experiment. Keep the exam for the end.
 
-← [[06 Onto The Phone]] · [[90 Quiz]] →
+← [[06 Onto The Phone]] · [[08 Comparing Instead Of Writing]] →

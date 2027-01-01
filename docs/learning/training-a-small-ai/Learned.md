@@ -14,5 +14,6 @@ order: 98
 - [ ] [[05 Learning Or Memorizing]]: training finds the shortcut, so remove it
 - [ ] [[06 Onto The Phone]]: smaller numbers, same model, test again
 - [ ] [[07 Do It Yourself]]: I ran a training myself
+- [ ] [[08 Comparing Instead Of Writing]]: closest page wins, if it is close enough
 
 ## Log

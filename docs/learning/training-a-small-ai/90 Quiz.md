@@ -52,4 +52,4 @@ order: 90
 > **c)** With ten tries, one will be lucky on exactly these questions. Choose by the practice score, then take the exam once. See [[04 The Exam]].
 > a) is the trap. b) is not a real concern here.
 
-← [[07 Do It Yourself]] · [[Learned]] →
+← [[08 Comparing Instead Of Writing]] · [[Learned]] →

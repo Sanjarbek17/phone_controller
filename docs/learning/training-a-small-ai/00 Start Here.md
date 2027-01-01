@@ -31,7 +31,8 @@ flowchart LR
 5. [[05 Learning Or Memorizing]]: the most important one, with our real mistake
 6. [[06 Onto The Phone]]
 7. [[07 Do It Yourself]]: the exact commands
-8. [[90 Quiz]]
+8. [[08 Comparing Instead Of Writing]]: the smaller model that did better
+9. [[90 Quiz]]
 
 > [!example] The toy data used in every note
 > An app with three pages: **Bluetooth**, **Display**, **Date & time**.
