@@ -8,6 +8,7 @@ import '../services/remote_control_client.dart';
 import '../widgets/app_header.dart';
 import '../widgets/control_panel.dart';
 import '../widgets/local_host_panel.dart';
+import '../widgets/map_panel.dart';
 import '../widgets/update_panel.dart';
 
 import '../utils/platform_util.dart';
@@ -97,6 +98,8 @@ class _ControlPageState extends State<ControlPage> with WidgetsBindingObserver {
                         ControlPanel(),
                         SizedBox(height: 20),
                         LocalHostPanel(),
+                        SizedBox(height: 20),
+                        MapPanel(),
                         SizedBox(height: 20),
                         UpdatePanel(),
                         SizedBox(height: 40),

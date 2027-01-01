@@ -34,8 +34,101 @@ class PhoneControlAccessibilityService : AccessibilityService() {
         instance = this
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) { /* not used */ }
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        val recorder = recorder ?: return
+        if (event == null) return
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+            val app = event.packageName?.toString() ?: return
+            val label = (event.text + event.contentDescription)
+                .firstNotNullOfOrNull { it?.toString()?.trim()?.ifEmpty { null } }
+            val press = Press(label, if (label == null) event.source?.viewIdResourceName else null)
+            mapHandler.post { recorder.onPress(app, press) }
+        }
+        // Read the screen once it has been quiet for a moment.
+        mapHandler.removeCallbacks(settled)
+        mapHandler.postDelayed(settled, SETTLE_MS)
+    }
+
     override fun onInterrupt() { /* required */ }
+
+    // ── App maps ──────────────────────────────────────────────────────────────
+
+    private val mapHandler by lazy { Handler(HandlerThread("AppMaps").apply { start() }.looper) }
+    private val maps by lazy { MapStore(java.io.File(filesDir, "maps")) }
+    @Volatile private var recorder: MapRecorder? = null
+
+    private val settled = Runnable {
+        val screen = readScreen() ?: return@Runnable
+        if (screen.app != packageName) recorder?.onSettled(screen)
+    }
+
+    /** From now on, every page opened by a press is added to that app's map. */
+    fun startMapRecording() {
+        recorder = MapRecorder { app, step ->
+            Log.d(TAG, "map $app: \"${step.from}\" -> \"${step.to}\"")
+            maps.add(app, step)
+        }
+        mapHandler.post(settled)
+    }
+
+    fun stopMapRecording() {
+        recorder = null
+    }
+
+    /** `{recording, maps:[{app, name, screens, steps}]}` */
+    fun getMaps(): String {
+        val list = JSONArray()
+        for (map in maps.all()) {
+            list.put(
+                JSONObject(map.toJson())
+                    .put("name", appName(map.app))
+                    .put("screens", JSONArray(map.screens))
+            )
+        }
+        return JSONObject().put("recording", recorder != null).put("maps", list).toString()
+    }
+
+    /** Opens [screen] of [app] by following its map. Blocks, so never call it on the main thread. */
+    @Synchronized
+    fun goToScreen(app: String, screen: String): String {
+        val error = try {
+            val map = maps.load(app)
+                ?: throw MapRunner.Failed("There is no map for ${appName(app)} yet. Ask the developer to add one.")
+            MapRunner(phone).goTo(map, screen)
+            null
+        } catch (e: Exception) {
+            Log.w(TAG, "goToScreen($app, $screen): ${e.message}")
+            e.message ?: e.javaClass.simpleName
+        }
+        return JSONObject().put("ok", error == null).put("error", error ?: JSONObject.NULL).toString()
+    }
+
+    private fun appName(app: String): String = try {
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(app, 0)).toString()
+    } catch (e: android.content.pm.PackageManager.NameNotFoundException) {
+        app
+    }
+
+    private val phone = object : Phone {
+        override fun screen() = readScreen()
+        override fun press(node: ScreenNode) = act(node, AccessibilityNodeInfo.ACTION_CLICK)
+        override fun scrollForward(node: ScreenNode) = act(node, AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+        override fun sleep(ms: Long) = Thread.sleep(ms)
+
+        override fun openFresh(app: String): Boolean {
+            val intent = packageManager.getLaunchIntentForPackage(app) ?: return false
+            startActivity(
+                intent.addFlags(
+                    android.content.Intent.FLAG_ACTIVITY_NEW_TASK or
+                        android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK
+                )
+            )
+            return true
+        }
+
+        private fun act(node: ScreenNode, action: Int) =
+            (node.source as AccessibilityNodeInfo).performAction(action)
+    }
 
     // ── Global actions ────────────────────────────────────────────────────────
 
@@ -460,10 +553,10 @@ class PhoneControlAccessibilityService : AccessibilityService() {
      * pressable, enabled, selected, checked, bounds}]}`, or `{error}` when it can't be read.
      */
     fun getScreenContent(): String {
-        val root = rootInActiveWindow
+        val screen = readScreen()
             ?: return JSONObject().put("error", "screen not accessible").toString()
         val elements = JSONArray()
-        for (e in ScreenReader.elements(copyOf(root))) {
+        for (e in ScreenReader.elements(screen.root)) {
             elements.put(
                 JSONObject()
                     .put("type", e.type)
@@ -478,10 +571,15 @@ class PhoneControlAccessibilityService : AccessibilityService() {
             )
         }
         return JSONObject()
-            .put("package", root.packageName?.toString() ?: "")
-            .put("title", root.window?.title?.toString() ?: "")
+            .put("package", screen.app)
+            .put("title", screen.title)
             .put("elements", elements)
             .toString()
+    }
+
+    private fun readScreen(): Screen? {
+        val root = rootInActiveWindow ?: return null
+        return Screen(root.packageName?.toString() ?: "", root.window?.title?.toString() ?: "", copyOf(root))
     }
 
     /** Copies the live tree; each copy keeps its node in [ScreenNode.source] so it can be pressed. */
@@ -557,6 +655,9 @@ class PhoneControlAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val TAG = "VoiceControlService"
+
+        /** The screen counts as settled after this long without changes (ms). */
+        private const val SETTLE_MS = 600L
 
         /** Length of each continuous-touch gesture segment (ms). */
         private const val TOUCH_TICK_MS = 40L

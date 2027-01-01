@@ -53,6 +53,15 @@ data class ScreenElement(
     val bounds: Box,
 )
 
+/** One readable screen of an app. */
+class Screen(val app: String, val title: String, val root: ScreenNode) {
+    /** How maps know this screen: its window title, or its first text when it has none. */
+    val name: String? by lazy {
+        title.trim().ifEmpty { null }
+            ?: ScreenReader.elements(root).firstOrNull { it.type == "text" }?.label
+    }
+}
+
 object ScreenReader {
     /** Every visible element, top of the tree first. */
     fun elements(root: ScreenNode): List<ScreenElement> =
@@ -133,6 +142,27 @@ object ScreenReader {
         visit(root)
         return best
     }
+
+    /** The node for a recorded press. Exact only: following a map must never press a lookalike. */
+    fun findPress(root: ScreenNode, press: Press): ScreenNode? {
+        for (node in walk(root)) {
+            if (!node.visible) continue
+            val matches = if (press.label != null) {
+                node.text?.trim() == press.label || node.description?.trim() == press.label
+            } else {
+                node.id != null && node.id == press.id
+            }
+            if (!matches) continue
+            val target = generateSequence(node) { it.parent }.firstOrNull { it.clickable }
+            if (target != null && target.enabled) return target
+        }
+        return null
+    }
+
+    fun findScrollable(root: ScreenNode): ScreenNode? = walk(root).firstOrNull { it.visible && it.scrollable }
+
+    private fun walk(node: ScreenNode): Sequence<ScreenNode> =
+        sequenceOf(node) + node.children.asSequence().flatMap { walk(it) }
 
     private const val NO_MATCH = 3
 

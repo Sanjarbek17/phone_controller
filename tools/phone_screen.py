@@ -3,6 +3,10 @@
   python3 tools/phone_screen.py 192.168.1.42                 # list what is on screen
   python3 tools/phone_screen.py 192.168.1.42 --click Bluetooth
   python3 tools/phone_screen.py 192.168.1.42 --json          # full details
+  python3 tools/phone_screen.py 192.168.1.42 --record on     # learn maps while you use the phone
+  python3 tools/phone_screen.py 192.168.1.42 --record off
+  python3 tools/phone_screen.py 192.168.1.42 --maps
+  python3 tools/phone_screen.py 192.168.1.42 --goto com.android.settings "Display"
 """
 import argparse
 import json
@@ -38,13 +42,35 @@ def main():
     p.add_argument("--port", type=int, default=7845)
     p.add_argument("--click", metavar="LABEL")
     p.add_argument("--json", action="store_true")
+    p.add_argument("--record", choices=["on", "off"])
+    p.add_argument("--maps", action="store_true")
+    p.add_argument("--goto", nargs=2, metavar=("APP", "SCREEN"))
     args = p.parse_args()
 
-    command = {"action": "click", "label": args.click} if args.click else {"action": "screen"}
+    if args.click:
+        command = {"action": "click", "label": args.click}
+    elif args.record:
+        command = {"action": "record", "on": args.record == "on"}
+    elif args.maps:
+        command = {"action": "maps"}
+    elif args.goto:
+        command = {"action": "goto", "app": args.goto[0], "screen": args.goto[1]}
+    else:
+        command = {"action": "screen"}
     with socket.create_connection((args.host, args.port), timeout=10) as sock:
         screen = ask(sock, command)
-    if "error" in screen:
+    if screen.get("error"):
         raise SystemExit(screen["error"])
+    if args.goto:
+        print("arrived")
+        return
+    if args.record or args.maps:
+        print("recording" if screen["recording"] else "not recording")
+        for m in screen["maps"]:
+            print(f"{m['name']} ({m['app']}): {len(m['screens'])} screens")
+            for s in m["steps"]:
+                print(f"  {s['from']} --[{s['label'] or s['id']}]--> {s['to']}")
+        return
     if args.click:
         print("clicked" if screen["clicked"] else "nothing to click with that label")
         return
