@@ -21,6 +21,7 @@ class HelperAccessibilityService : AccessibilityService() {
 
     private var webSocketClient: WebSocketClient? = null
     private var guard: HandsfreeGuard? = null
+    private val reconnectHandler = Handler(Looper.getMainLooper())
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -32,8 +33,11 @@ class HelperAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         guard?.stop()
+        reconnectHandler.removeCallbacksAndMessages(null)
+        val client = webSocketClient
+        webSocketClient = null // so its closing doesn't start a reconnect
         try {
-            webSocketClient?.close()
+            client?.close()
         } catch(e: Exception) {}
         super.onDestroy()
     }
@@ -72,12 +76,12 @@ class HelperAccessibilityService : AccessibilityService() {
 
                 override fun onClose(code: Int, reason: String?, remote: Boolean) {
                     Log.i(TAG, "WebSocket Closed: $reason. Reconnecting...")
-                    reconnectLater()
+                    if (webSocketClient === this) reconnectLater()
                 }
 
                 override fun onError(ex: Exception?) {
                     Log.e(TAG, "WebSocket Error", ex)
-                    reconnectLater()
+                    if (webSocketClient === this) reconnectLater()
                 }
             }
             webSocketClient?.connect()
@@ -87,9 +91,11 @@ class HelperAccessibilityService : AccessibilityService() {
         }
     }
 
+    /** A failed connection reports both an error and a close, so a new call replaces the waiting one. */
     private fun reconnectLater() {
-        Handler(Looper.getMainLooper()).postDelayed({
-            if (webSocketClient == null || webSocketClient?.isOpen == false) {
+        reconnectHandler.removeCallbacksAndMessages(null)
+        reconnectHandler.postDelayed({
+            if (webSocketClient?.isOpen != true) {
                 Log.i(TAG, "Attempting reconnect...")
                 connectWebSocket()
             }
